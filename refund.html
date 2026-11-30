@@ -13,7 +13,10 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <script>(function(){try{var p=localStorage.getItem('AM_THEME_PREF')||'dark';var l=p==='light'||(p==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);if(l)document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
 <style>.only-myket{display:none}.is-myket .only-myket{display:block}.is-myket li.only-myket{display:list-item}.is-myket .no-myket{display:none}</style>
-<script>(function(){try{var n=window.SuvrenoNative;if(n&&typeof n.isMyket==="function"&&n.isMyket()===true)document.documentElement.classList.add("is-myket");}catch(e){}})();</script>
+<script>(function(){try{var n=window.SuvrenoNative;if(!n)return;var my=typeof n.isMyket==="function"&&n.isMyket()===true,bz=typeof n.isBazaar==="function"&&n.isBazaar()===true;if(!my&&!bz)return;var d=document.documentElement;d.classList.add("is-myket");if(!bz)return;d.classList.add("is-bazaar");
+/* نسخه‌ی بازار: همان متن‌های پرداخت درون‌برنامه‌ای، با نام «بازار» به‌جای «مایکت» */
+function fix(){var els=document.querySelectorAll(".only-myket");for(var i=0;i<els.length;i++){var w=document.createTreeWalker(els[i],NodeFilter.SHOW_TEXT),x;while((x=w.nextNode())){x.nodeValue=x.nodeValue.replace(/مایکت/g,"بازار").replace(/Myket/g,"Bazaar")}}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fix);else fix();}catch(e){}})();</script>
 </head>
 <body>
 <header class="site-head">

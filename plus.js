@@ -262,7 +262,7 @@
         const p7 = (state.plans && state.plans.p7) || {};
         let sub = p7.price ? t("پلن‌ها از " + num(p7.price) + " تومان", "Plans from " + num(p7.price) + " Toman") : t("جواب‌ها و تصویرهای بهتر", "Better answers & images");
         const pks = packList(); if (p7.price && pks.length) { const mp = Math.min(...pks.map((k) => Number(k.price))); sub += t(" · اعتبار از " + num(mp), " · credit from " + num(mp)); }
-        const oc = isMyket() ? null : state.cardOrder; let go = t("ارتقا", "Upgrade");
+        const oc = isIap() ? null : state.cardOrder; let go = t("ارتقا", "Upgrade");
         if (oc && oc.status === "submitted") { sub = t("پرداختت منتظر تأییده ⏳", "Payment awaiting confirmation ⏳"); go = t("مشاهده", "View"); }
         else if (oc && oc.status === "awaiting") { sub = t("یه سفارش پرداخت باز داری", "You have an open payment order"); go = t("ادامه", "Continue"); }
         box.innerHTML = `<span class="pb-ic">✨</span><span><div class="pb-t">Suvreno Plus</div><div class="pb-s">${sub}</div></span><span class="pb-go">${go}</span>`;
@@ -351,7 +351,7 @@
     const cmpImgs = new Map();
     const faDate = (ms) => { try { return new Date(ms).toLocaleDateString(isEn() ? "en-GB" : "fa-IR", { year: "numeric", month: "2-digit", day: "2-digit" }); } catch { return ""; } };
     function promoFor(key) {
-      if (isMyket() || !(key === "p7" || key === "p14")) return null;
+      if (isIap() || !(key === "p7" || key === "p14")) return null;
       const d = discPrev[key]; if (d && d.price < d.base) return { price: d.price, base: d.base, percent: d.percent, label: t("کد " + discCode, "Code " + discCode) };
       const p = (state.promo || {})[key]; if (p && p.price < p.base) return { price: p.price, base: p.base, percent: p.percent, label: p.banner || p.title || t("تخفیف ویژه", "Special offer") };
       return null;
@@ -373,7 +373,7 @@
     }
     function renderPromoBox() {
       const el = page && page.querySelector("#ppPromo"); if (!el) return;
-      if (isMyket()) { el.innerHTML = ""; return; }
+      if (isIap()) { el.innerHTML = ""; return; }
       const ps = state.promo || {}, any = ps.p7 || ps.p14;
       let h = "";
       if (any) h += `<div class="pp-promo">${esc(any.banner || any.title || t("🎁 تخفیف ویژه", "🎁 Special offer"))} — ${t("قیمت‌های تخفیف‌خورده روی کارت‌های پایین نشان داده شده.", "Discounted prices are shown on the plan cards below.")}</div>`;
@@ -402,7 +402,7 @@
       if (!acctData) { try { const r = await plusCall({ mode: "plus-account" }); if (r && r.ok) acctData = r; } catch {} }
       const A = acctData || { payments: [], orders: [] };
       const stName = { awaiting: t("منتظر پرداخت", "Awaiting payment"), submitted: t("در حال بررسی", "Under review"), approved: t("تأیید شد", "Approved"), rejected: t("رد شد", "Rejected"), expired: t("منقضی", "Expired"), cancelled: t("لغو شد", "Cancelled") };
-      const mName = { card: t("کارت‌به‌کارت", "Card"), myket: t("مایکت", "Myket"), gateway: t("درگاه", "Gateway") };
+      const mName = { card: t("کارت‌به‌کارت", "Card"), myket: t("مایکت", "Myket"), bazaar: t("بازار", "Bazaar"), gateway: t("درگاه", "Gateway") };
       let h = `<div class="pp-sec"><h3>${t("اشتراک من", "My subscription")}</h3>`;
       if (isPlus()) {
         const d = Math.max(1, Math.ceil((state.expiresAt - Date.now()) / 864e5));
@@ -1227,7 +1227,7 @@ function packCard(K) {
         h += (F.creditMode ? `<div class="pp-sec"><h3>${t("اعتبار باقی‌مانده", "Remaining credit")}</h3>${t("هر پیام و هر کار از این اعتبار کم می‌شه؛ با تمدید یا خرید بسته‌ی جدید، اعتبار مصرف‌نشده منتقل می‌شه.", "Every message and action spends this credit; unused credit carries over when you renew or buy a new pack.")}${state.planKey !== "pk" && Number(state.packUntil) > Date.now() ? "<br>" + t("اعتبار جداگانه‌ی خریداری‌شده‌ات تا " + num(Math.max(1, Math.ceil((Number(state.packUntil) - Date.now()) / 864e5))) + " روز دیگه هم بعد از پایان پلن قابل مصرفه.", "Your separate credit stays usable for " + Math.max(1, Math.ceil((Number(state.packUntil) - Date.now()) / 864e5)) + " more days even after your plan ends.") : ""}` : "") + `<br>${t("اعتبار کیف پول", "Wallet credit")}: ${num(state.creditToman || 0)} ${F.creditMode ? t("اعتبار", "credits") : t("تومان", "Toman")}</div>`;
         h += `<div class="pp-sec"><h3>${t("دستور دائمی", "Standing instruction")}</h3><textarea id="ppInstr" maxlength="600" placeholder="${t("مثلاً: همیشه کوتاه و بدون مقدمه جواب بده", "e.g. Always answer briefly, no preamble")}"></textarea><button id="ppInstrSave" type="button">${t("ذخیره", "Save")}</button></div>`;
         h += `<div class="pp-sec"><h3>${t("خروجی از گفتگوی فعلی", "Export current chat")}</h3><button id="ppExPdf" type="button">PDF</button><button id="ppExDoc" type="button">Word</button></div>`;
-        if (state.refundable && !isMyket()) h += `<div class="pp-sec"><h3>${t("تضمین بازگشت وجه", "Money-back guarantee")}</h3>${t("تا ۲۴ ساعت بعد از خرید و قبل از هر استفاده می‌تونی درخواست بازگشت وجه بدی؛ بعد از ثبت، مبلغ بعد از بررسی به کارتت برمی‌گرده.", "Within 24h of purchase and before any use you can request a refund; once submitted, the amount is returned to your card after review.")}<br><button class="gh" id="ppRefund" type="button">${t("درخواست بازگشت وجه", "Request refund")}</button></div>`;
+        if (state.refundable && !isIap()) h += `<div class="pp-sec"><h3>${t("تضمین بازگشت وجه", "Money-back guarantee")}</h3>${t("تا ۲۴ ساعت بعد از خرید و قبل از هر استفاده می‌تونی درخواست بازگشت وجه بدی؛ بعد از ثبت، مبلغ بعد از بررسی به کارتت برمی‌گرده.", "Within 24h of purchase and before any use you can request a refund; once submitted, the amount is returned to your card after review.")}<br><button class="gh" id="ppRefund" type="button">${t("درخواست بازگشت وجه", "Request refund")}</button></div>`;
       }
       x.innerHTML = h;
       const on = (id, fn) => { const e = x.querySelector(id); if (e) e.addEventListener("click", fn); };
@@ -1279,17 +1279,21 @@ function packCard(K) {
        فرانت فقط «درخواست» می‌فرسته؛ مبلغ، شماره کارت، کد سفارش و وضعیت همه از Worker میاد (state.card / state.cardOrder از /plus-status). */
     let cardEl = null, cardPoll = 0, cardEditing = false;
     const cardMode = () => (state.payMode || "card") !== "zarinpal";
-    /* نسخه‌ی اپ مایکت: فقط وقتی SuvrenoNative.isMyket() درست باشه، پرداخت درون‌برنامه‌ای مایکت استفاده می‌شه */
-    const isMyket = () => { try { const n = window.SuvrenoNative; return !!(n && typeof n.isMyket === "function" && n.isMyket() === true && typeof n.myketPurchase === "function"); } catch { return false; } };
+        /* پرداخت درون‌برنامه‌ای فروشگاه: مایکت یا بازار (هر کدام فقط در نسخه‌ی خودش true می‌شود). در بقیه‌ی نسخه‌ها و وب: "" */
+    const iapStore = () => { try { const n = window.SuvrenoNative; if (!n) return ""; if (typeof n.isMyket === "function" && n.isMyket() === true && typeof n.myketPurchase === "function") return "myket"; if (typeof n.isBazaar === "function" && n.isBazaar() === true && typeof n.bazaarPurchase === "function") return "bazaar"; } catch {} return ""; };
+    const isIap = () => !!iapStore();
+    const iapName = () => iapStore() === "bazaar" ? t("بازار", "Bazaar") : t("مایکت", "Myket");
+    const iapBuy = (sku, payload) => { const n = window.SuvrenoNative, st = iapStore(); return st === "bazaar" ? n.bazaarPurchase(sku, payload) : n.myketPurchase(sku, payload); };
+    const iapConsume = (tok) => { try { const n = window.SuvrenoNative, st = iapStore(); if (st === "bazaar") n.bazaarConsume && n.bazaarConsume(tok); else n.myketConsume && n.myketConsume(tok); } catch {} };
     const MYKET_SKU = { p7: "suvreno_start", p14: "suvreno_plus" };
     const MYKET_PACK_SKU = { c5: "suvreno_credit_c5", c10: "suvreno_credit_c10", c20: "suvreno_credit_c20" }; // باید با شناسه‌ی محصولات پنل مایکت و Secretهای MYKET_SKU_C5/C10/C20 یکی باشه
     const faToEn = (s) => String(s || "").replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
     const fmtCard = (n) => String(n || "").replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ").trim();
     const dismissedOrder = () => { try { return localStorage.getItem("SUV_ORDER_DISMISS") || ""; } catch { return ""; } };
     const dismissOrder = (id) => { try { localStorage.setItem("SUV_ORDER_DISMISS", id); } catch {} };
-    const payNote = () => isMyket()
-      ? t("پرداخت از طریق درگاه پرداخت درون‌برنامه‌ای مایکت انجام می‌شه. بعد از انتخاب پلن، پنجره‌ی پرداخت مایکت باز می‌شه و بعد از پرداختِ موفق و تأییدش، پلنت خودکار فعال می‌شه. اگه پرداخت کامل نشه یا لغو بشه، پلن فعال نمی‌شه و حسابت مثل قبل می‌مونه.",
-          "Payment is made through Myket's in-app payment. After choosing a plan, the Myket payment window opens, and once the payment succeeds and is confirmed your plan activates automatically. If the payment isn't completed or is cancelled, no plan is activated and your account stays as it was.")
+    const payNote = () => isIap()
+      ? t("پرداخت از طریق درگاه پرداخت درون‌برنامه‌ای " + iapName() + " انجام می‌شه. بعد از انتخاب پلن، پنجره‌ی پرداخت " + iapName() + " باز می‌شه و بعد از پرداختِ موفق و تأییدش، پلنت خودکار فعال می‌شه. اگه پرداخت کامل نشه یا لغو بشه، پلن فعال نمی‌شه و حسابت مثل قبل می‌مونه.",
+          "Payment is made through " + iapName() + "'s in-app payment. After choosing a plan, the " + iapName() + " payment window opens, and once the payment succeeds and is confirmed your plan activates automatically. If the payment isn't completed or is cancelled, no plan is activated and your account stays as it was.")
       : cardMode()
       ? t("پرداخت به‌صورت کارت‌به‌کارت انجام می‌شه: بعد از انتخاب پلن یا بسته‌ی اعتباری، مبلغ، شماره کارت و کد پیگیری سفارش رو می‌بینی. بعد از واریز و زدنِ «پرداخت کردم»، واریزت خودکار بررسی می‌شه و اگه تأیید بشه پلنت همون لحظه فعال می‌شه؛ در غیر این صورت بررسی دستی انجام می‌شه و پلنت در عرض چند ساعت فعال می‌شه. مبلغ رو دقیقاً همونی که نشون داده می‌شه بزن. فقط ۴ رقم آخر کارتت یا شماره پیگیری بانکی لازمه؛ هیچ‌وقت رمز یا CVV2 نمی‌خوایم. اگه پرداخت تأیید نشه، حسابت رایگان می‌مونه.",
           "Payment is by card-to-card transfer: after choosing a plan you'll see the amount, the card number and your order's tracking code. After you transfer and tap “I paid”, the deposit is checked automatically and your plan activates right away if it is confirmed; otherwise it is reviewed manually and activated within a few hours. Send exactly the amount shown. We only need the last 4 digits of your card or the bank tracking number — never your PIN or CVV2. If the payment can't be confirmed, your account stays on the free plan.")
@@ -1344,7 +1348,7 @@ function packCard(K) {
         <div class="pc-note">${isPackOrder(o) ? t("اعتبارت بعد از بررسی و تأیید پرداخت اضافه می‌شه (معمولاً در عرض چند ساعت). ما هیچ‌وقت رمز یا CVV2 کارتت رو نمی‌خوایم.", "Your credit is added after the payment is reviewed and confirmed (usually within a few hours). We never ask for your PIN or CVV2.") : t("پلن بعد از بررسی و تأیید پرداخت فعال می‌شه (معمولاً در عرض چند ساعت). ما هیچ‌وقت رمز یا CVV2 کارتت رو نمی‌خوایم.", "Your plan is activated after the payment is reviewed and confirmed (usually within a few hours). We never ask for your PIN or CVV2.")}</div>`;
     }
     function openCardSheet() {
-      if (!state.cardOrder || isMyket()) return;
+      if (!state.cardOrder || isIap()) return;
       if (!cardEl || !cardEl.isConnected) {
         cardEl = document.createElement("div"); cardEl.className = "pc-ov"; cardEl.dir = isEn() ? "ltr" : "rtl";
         cardEl.innerHTML = '<div class="pc-box"></div>';
@@ -1407,7 +1411,7 @@ function packCard(K) {
     }
     function renderOrderBanner() {
       const el = page && page.querySelector("#ppOrder"); if (!el) return;
-      if (isMyket()) { el.innerHTML = ""; return; }
+      if (isIap()) { el.innerHTML = ""; return; }
       const o = state.cardOrder;
       if (!o || (o.status === "rejected" && dismissedOrder() === o.id)) { el.innerHTML = ""; return; }
       const nm = esc(o.planName || "");
@@ -1427,7 +1431,7 @@ function packCard(K) {
         setTimeout(() => { location.href = "login.html"; }, 1200);
         return;
       }
-      if (isMyket()) return isPk ? payMyketPack(plan, b) : payMyket(plan, b);
+      if (isIap()) return isPk ? payMyketPack(plan, b) : payMyket(plan, b);
       if (isPk && !cardMode()) { toast(t("خرید اعتبار جداگانه فعلاً فقط با کارت‌به‌کارت ممکنه.", "Separate credit can only be bought by card-to-card for now.")); return; }
       if (cardMode()) return payCard(plan, b);
       paying = true; b.disabled = true; b.textContent = t("در حال اتصال به درگاه...", "Connecting to gateway...");
@@ -1453,10 +1457,10 @@ function packCard(K) {
       if (myketVerifying) return false;
       myketVerifying = true;
       try {
-        const r = await plusCall(it.pack ? { mode: "plus-myket-verify", pack: it.pack, sku: it.sku, purchaseToken: it.token } : { mode: "plus-myket-verify", plan: it.plan, sku: it.sku, purchaseToken: it.token }, 30000);
+        const r = await plusCall(it.pack ? { mode: "plus-myket-verify", store: iapStore() || "myket", pack: it.pack, sku: it.sku, purchaseToken: it.token } : { mode: "plus-myket-verify", store: iapStore() || "myket", plan: it.plan, sku: it.sku, purchaseToken: it.token }, 30000);
         if (r && r.ok) {
           setPending(null);
-          if (r.consumed === false) { try { window.SuvrenoNative.myketConsume && window.SuvrenoNative.myketConsume(it.token); } catch {} }
+          if (r.consumed === false) { iapConsume(it.token); }
           await refreshStatus();
           toast(it.pack ? t("✨ پرداختت تأیید شد و اعتبار اضافه شد!", "✨ Your payment was confirmed and credit was added!") : t("✨ پرداختت تأیید شد و پلنت فعال شد!", "✨ Your payment was confirmed and your plan is active!"), 6000);
           return true;
@@ -1469,7 +1473,7 @@ function packCard(K) {
       } finally { myketVerifying = false; }
       return false;
     }
-    window.__suvMyketResult = async (res) => {
+    window.__suvIapResult = window.__suvMyketResult = async (res) => {
       try {
         if (typeof res === "string") { try { res = JSON.parse(res); } catch { res = null; } }
         if (!res || !res.ok || !res.sku || !res.token) {
@@ -1486,22 +1490,22 @@ function packCard(K) {
         myketDone();
       } catch { myketDone(); }
     };
-    function retryMyketPending() { const it = getPending(); if (it && findToken() && isMyket()) myketVerify(it, true); }
+    function retryMyketPending() { const it = getPending(); if (it && findToken() && isIap()) myketVerify(it, true); }
     async function payMyketPack(key, b) {
       const sku = MYKET_PACK_SKU[key]; if (!sku || !b) return;
-      paying = true; b.disabled = true; b.textContent = t("در حال باز کردن پرداخت مایکت...", "Opening Myket payment...");
+      paying = true; b.disabled = true; b.textContent = t("در حال باز کردن پرداخت " + iapName() + "...", "Opening " + iapName() + " payment...");
       const payload = "suv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       let started = false;
-      try { started = window.SuvrenoNative.myketPurchase(sku, payload) !== false; } catch {}
-      if (!started) { toast(t("پرداخت مایکت باز نشد؛ مطمئن شو مایکت نصب و به‌روز است و دوباره امتحان کن.", "Couldn't open Myket payment; make sure Myket is installed and up to date, then try again."), 6000); myketDone(); return; }
+      try { started = iapBuy(sku, payload) !== false; } catch {}
+      if (!started) { toast(t("پرداخت " + iapName() + " باز نشد؛ مطمئن شو " + iapName() + " نصب و به‌روز است و دوباره امتحان کن.", "Couldn't open " + iapName() + " payment; make sure it is installed and up to date, then try again."), 6000); myketDone(); return; }
       myketTimer = setTimeout(() => { if (paying) myketDone(); }, 240000);
     }
     async function payMyket(plan, b) {
-      paying = true; b.disabled = true; b.textContent = t("در حال باز کردن پرداخت مایکت...", "Opening Myket payment...");
+      paying = true; b.disabled = true; b.textContent = t("در حال باز کردن پرداخت " + iapName() + "...", "Opening " + iapName() + " payment...");
       const payload = "suv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       let started = false;
-      try { started = window.SuvrenoNative.myketPurchase(MYKET_SKU[plan], payload) !== false; } catch {}
-      if (!started) { toast(t("پرداخت مایکت باز نشد؛ مطمئن شو مایکت نصب و به‌روز است و دوباره امتحان کن.", "Couldn't open Myket payment; make sure Myket is installed and up to date, then try again."), 6000); myketDone(); return; }
+      try { started = iapBuy(MYKET_SKU[plan], payload) !== false; } catch {}
+      if (!started) { toast(t("پرداخت " + iapName() + " باز نشد؛ مطمئن شو " + iapName() + " نصب و به‌روز است و دوباره امتحان کن.", "Couldn't open " + iapName() + " payment; make sure it is installed and up to date, then try again."), 6000); myketDone(); return; }
       myketTimer = setTimeout(() => { if (paying) myketDone(); }, 240000);
     }
     setTimeout(() => { try { retryMyketPending(); } catch {} }, 5000);
