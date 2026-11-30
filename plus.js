@@ -1285,7 +1285,9 @@ function packCard(K) {
     const iapName = () => iapStore() === "bazaar" ? t("بازار", "Bazaar") : t("مایکت", "Myket");
     const iapBuy = (sku, payload) => { const n = window.SuvrenoNative, st = iapStore(); return st === "bazaar" ? n.bazaarPurchase(sku, payload) : n.myketPurchase(sku, payload); };
     const iapConsume = (tok) => { try { const n = window.SuvrenoNative, st = iapStore(); if (st === "bazaar") n.bazaarConsume && n.bazaarConsume(tok); else n.myketConsume && n.myketConsume(tok); } catch {} };
-    const MYKET_SKU = { p7: "suvreno_start", p14: "suvreno_plus" };
+    const MYKET_SKU_BASE = { p7: "suvreno_start", p14: "suvreno_plus" };
+    /* بازار: محصول «suvreno_start» در پنل بازار به‌اشتباه «اشتراک مدت‌دار» ساخته شده و قابل حذف نیست؛ پس برای Start در بازار شناسه‌ی «یک‌بار خرید»ِ جدید استفاده می‌شود */
+    const iapSkus = () => (iapStore() === "bazaar" ? { p7: "suvreno_start_7d", p14: "suvreno_plus" } : MYKET_SKU_BASE);
     const MYKET_PACK_SKU = { c5: "suvreno_credit_c5", c10: "suvreno_credit_c10", c20: "suvreno_credit_c20" }; // باید با شناسه‌ی محصولات پنل مایکت و Secretهای MYKET_SKU_C5/C10/C20 یکی باشه
     const faToEn = (s) => String(s || "").replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
     const fmtCard = (n) => String(n || "").replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ").trim();
@@ -1448,7 +1450,7 @@ function packCard(K) {
        پلن فقط وقتی فعال می‌شه که Worker از سرور مایکت تأیید بگیره؛ توکنِ تأییدنشده در حافظه می‌مونه و دوباره تلاش می‌شه. */
     const MYKET_PENDING = "SUV_MYKET_PENDING";
     const myketPackOf = (sku) => { for (const k in MYKET_PACK_SKU) if (MYKET_PACK_SKU[k] === sku) return k; return ""; };
-    const myketPlanOf = (sku) => (sku === MYKET_SKU.p7 ? "p7" : sku === MYKET_SKU.p14 ? "p14" : "");
+    const myketPlanOf = (sku) => { const m = iapSkus(); return sku === m.p7 ? "p7" : sku === m.p14 ? "p14" : ""; };
     const getPending = () => { try { const v = JSON.parse(localStorage.getItem(MYKET_PENDING) || "null"); return v && v.sku && v.token ? v : null; } catch { return null; } };
     const setPending = (v) => { try { v ? localStorage.setItem(MYKET_PENDING, JSON.stringify(v)) : localStorage.removeItem(MYKET_PENDING); } catch {} };
     let myketVerifying = false, myketTimer = 0;
@@ -1504,7 +1506,7 @@ function packCard(K) {
       paying = true; b.disabled = true; b.textContent = t("در حال باز کردن پرداخت " + iapName() + "...", "Opening " + iapName() + " payment...");
       const payload = "suv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       let started = false;
-      try { started = iapBuy(MYKET_SKU[plan], payload) !== false; } catch {}
+      try { started = iapBuy(iapSkus()[plan], payload) !== false; } catch {}
       if (!started) { toast(t("پرداخت " + iapName() + " باز نشد؛ مطمئن شو " + iapName() + " نصب و به‌روز است و دوباره امتحان کن.", "Couldn't open " + iapName() + " payment; make sure it is installed and up to date, then try again."), 6000); myketDone(); return; }
       myketTimer = setTimeout(() => { if (paying) myketDone(); }, 240000);
     }
