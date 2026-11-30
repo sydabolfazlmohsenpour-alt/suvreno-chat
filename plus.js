@@ -7,9 +7,10 @@
   if (window.__suvNet) return;
   try {
     var raw = window.fetch.bind(window);
+    var NAT_M = "", NAT_P = ""; /* مسیر سومِ حالت ملی: آدرس سرور داخل ایران (با / آخر)؛ خالی = غیرفعال */
     var GROUPS = [
-      { key: "m", id: "https://suvreno.sydabolfazlmohsenpour.workers.dev/", bases: ["https://api.suvreno.ir/", "https://suvreno.sydabolfazlmohsenpour.workers.dev/"] },
-      { key: "p", id: "https://suvreno-plus.sydabolfazlmohsenpour.workers.dev/", bases: ["https://plus-api.suvreno.ir/", "https://suvreno-plus.sydabolfazlmohsenpour.workers.dev/"] }
+      { key: "m", id: "https://suvreno.sydabolfazlmohsenpour.workers.dev/", bases: ["https://api.suvreno.ir/", "https://suvreno.sydabolfazlmohsenpour.workers.dev/"].concat(NAT_M ? [NAT_M] : []) },
+      { key: "p", id: "https://suvreno-plus.sydabolfazlmohsenpour.workers.dev/", bases: ["https://plus-api.suvreno.ir/", "https://suvreno-plus.sydabolfazlmohsenpour.workers.dev/"].concat(NAT_P ? [NAT_P] : []) }
     ];
     var LS = "suv_net_v1", TTL = 20 * 60 * 1000, best = {}, pend = {}, stamp = 0;
     try {
@@ -187,9 +188,9 @@
 #plusPage .pp-note{margin-top:14px;font-size:calc(11.5px * var(--fs,1));opacity:.6;text-align:center;line-height:1.7}
 #plusPage .pp-pay{display:block;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:16px;padding:15px;font-size:calc(16px * var(--fs,1));font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--ac1),var(--ac3))}
 #plusPage .pp-pay[disabled]{opacity:.6}
-.plus-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--sv-surface-solid,#1b2540);color:#fff;padding:11px 16px;border-radius:14px;z-index:100000;font-size:calc(13px * var(--fs,1));max-width:88%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
-.plus-sheet{position:fixed;left:0;right:0;bottom:0;z-index:99998;padding:16px;background:var(--sv-surface-solid,#0d1730);color:#fff;border-top:1px solid rgba(var(--ac3-rgb),.5);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);text-align:center}
-.plus-sheet p{margin:0 0 12px;font-size:calc(14px * var(--fs,1));line-height:1.7}
+.plus-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1b2540!important;color:#fff!important;padding:11px 16px;border-radius:14px;z-index:100000;font-size:calc(13px * var(--fs,1));max-width:88%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.plus-sheet{position:fixed;left:0;right:0;bottom:0;z-index:99998;padding:16px;background:#0d1730!important;color:#fff!important;border-top:1px solid rgba(var(--ac3-rgb),.5);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);text-align:center}
+.plus-sheet p{color:#fff!important;margin:0 0 12px;font-size:calc(14px * var(--fs,1));line-height:1.7}
 .plus-sheet button{border:0;border-radius:12px;padding:11px 18px;font-weight:700;font-size:calc(14px * var(--fs,1));color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--ac1),var(--ac3));margin:0 4px}
 .plus-sheet button.gh{background:rgba(255,255,255,.12)}
 .plus-mem-chip{display:inline-block;margin:6px 12px;padding:4px 11px;border-radius:12px;font-size:calc(12px * var(--fs,1));background:rgba(var(--ac3-rgb),.16);border:1px solid rgba(var(--ac3-rgb),.4);color:inherit}
@@ -216,7 +217,7 @@
 #plusPage .pp-legal{opacity:.85}
 .pp-sec.okc{background:rgba(60,200,120,.12);border-color:rgba(60,200,120,.45)}
 .pc-ov{position:fixed;inset:0;z-index:100001;background:rgba(3,8,20,.88);overflow-y:auto;display:flex;justify-content:center;padding:14px;font-family:inherit}
-.pc-box{position:relative;width:100%;max-width:520px;margin:auto;background:var(--sv-surface-solid,#0d1730);color:#fff;border:1px solid rgba(var(--ac3-rgb),.5);border-radius:20px;padding:18px 16px 16px}
+.pc-box{position:relative;width:100%;max-width:520px;margin:auto;background:#0d1730!important;color:#fff!important;border:1px solid rgba(var(--ac3-rgb),.5);border-radius:20px;padding:18px 16px 16px}
 .pc-x{position:absolute;top:10px;inset-inline-end:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:calc(19px * var(--fs,1));cursor:pointer}
 .pc-h{font-size:calc(18px * var(--fs,1));font-weight:700;text-align:center;margin:2px 36px 2px}
 .pc-sub{text-align:center;opacity:.8;font-size:calc(13px * var(--fs,1));margin-bottom:10px}
@@ -419,8 +420,8 @@
       el.innerHTML = h;
     }
     function renderFeedback() {
-      const el = page && page.querySelector("#ppFb"); if (!el) return;
-      if (!findToken()) { el.innerHTML = ""; return; }
+      const el = document.getElementById("fbBody"); if (!el) return;
+      if (!findToken()) { el.innerHTML = `<div class="pp-sec" style="text-align:center">${t("برای فرستادن نظر اول وارد Suvreno شو 🔒", "Please sign in to send feedback 🔒")}</div>`; return; }
       el.innerHTML = `<div class="pp-sec"><h3>${t("نظرت درباره‌ی Suvreno", "Your feedback")}</h3>
         <select id="fbKind"><option value="praise">${t("چه چیزی خوب بود؟", "What did you like?")}</option><option value="weakness">${t("چه چیزی باید بهتر بشه؟", "What should improve?")}</option><option value="idea">${t("قابلیت پیشنهادی", "Feature suggestion")}</option><option value="bug">${t("گزارش مشکل", "Report a problem")}</option></select>
         <div class="pp-stars" id="fbStars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}">⭐</button>`).join("")}</div>
@@ -439,7 +440,7 @@
         b.disabled = true;
         try {
           const r = await plusCall({ mode: "plus-feedback-send", kind: kind.value, rating, text, allowPublic: !!el.querySelector("#fbPub").checked && kind.value === "praise", displayName: el.querySelector("#fbName").value.trim() });
-          if (r && r.ok) { toast(t("ممنون از نظرت 💙", "Thanks for your feedback 💙"), 4500); el.querySelector("#fbText").value = ""; } else toast((r && r.message) || t("ارسال نشد.", "Not sent."), 5000);
+          if (r && r.ok) { toast(t("ممنون از نظرت 💙", "Thanks for your feedback 💙"), 4500); el.querySelector("#fbText").value = ""; closeFbModal(); } else toast((r && r.message) || t("ارسال نشد.", "Not sent."), 5000);
         } catch { toast(t("ارسال نشد؛ دوباره امتحان کن.", "Not sent; try again.")); }
         b.disabled = false;
       });
@@ -1037,6 +1038,34 @@
         else if (a === "pclear") { if (!confirm(t("همه‌ی اطلاعات ذخیره‌شده درباره‌ی تو پاک شود؟", "Delete everything saved about you?"))) return; const r = await plusCall({ mode: "plus-profile-clear" }); if (r && r.ok) { jbRenderMe({}); jbMsg(t("پاک شد.", "Deleted."), "ok"); } }
       } catch (e) { el.disabled = false; jbMsg(t("خطا؛ دوباره امتحان کن.", "Error; try again."), "bad"); }
     }
+    /* ---------- نظر و پیشنهاد: داخل تنظیمات ---------- */
+    let fbModal = null;
+    function closeFbModal() { if (fbModal) fbModal.classList.remove("show"); }
+    function openFbModal() {
+      try {
+        salesCss();
+        if (!fbModal) {
+          fbModal = document.createElement("div"); fbModal.className = "modal"; fbModal.id = "fbModal"; fbModal.dir = isEn() ? "ltr" : "rtl";
+          fbModal.innerHTML = `<div class="modal-card settings-modal-card"><button class="modal-close" id="closeFbModal" type="button">×</button><h2>💬 ${t("نظر و پیشنهاد", "Feedback")}</h2><div id="fbBody"></div></div>`;
+          document.body.appendChild(fbModal);
+          fbModal.querySelector("#closeFbModal").addEventListener("click", closeFbModal);
+          fbModal.addEventListener("click", (e) => { if (e.target === fbModal) closeFbModal(); });
+        }
+        renderFeedback(); fbModal.classList.add("show");
+      } catch (e) { console.error("feedback-modal", e); }
+    }
+    function ensureFeedbackSetting() {
+      try {
+        if (document.getElementById("fbSetSec")) return;
+        const caps = document.getElementById("settingsCapsBtn"); if (!caps) return;
+        const sec = caps.closest(".settings-section"); if (!sec || !sec.parentNode) return;
+        const n = document.createElement("div"); n.className = "settings-section"; n.id = "fbSetSec";
+        n.innerHTML = `<div class="id-box-label">💬 ${t("نظر و پیشنهاد", "Feedback")}</div><button class="clear-memory" id="fbSetBtn" type="button">💬 ${t("نظرت درباره‌ی Suvreno را بگو", "Tell us what you think")}</button>`;
+        sec.parentNode.insertBefore(n, sec);
+        document.getElementById("fbSetBtn").addEventListener("click", () => { const c = document.getElementById("closeSettingsModal"); if (c) c.click(); setTimeout(openFbModal, 60); });
+      } catch (e) { console.error("feedback-settings", e); }
+    }
+    ensureFeedbackSetting(); document.addEventListener("DOMContentLoaded", ensureFeedbackSetting); setTimeout(ensureFeedbackSetting, 700); setTimeout(ensureFeedbackSetting, 2500);
     function ensureAgentSettings() {
       try {
         const caps = document.getElementById("settingsCapsBtn"); if (!caps || document.getElementById("agentSetSec")) return;
@@ -1049,7 +1078,7 @@
       } catch (e) { console.error("agent-settings", e); }
     }
     ensureAgentSettings(); document.addEventListener("DOMContentLoaded", ensureAgentSettings); setTimeout(ensureAgentSettings, 700); setTimeout(ensureAgentSettings, 2500);
-    function renderSales() { try { salesCss(); renderPromoBox(); renderCompare(); renderAcct(); renderFeedback(); } catch (e) { console.error("sales-ui", e); } }
+    function renderSales() { try { salesCss(); renderPromoBox(); renderCompare(); renderAcct(); } catch (e) { console.error("sales-ui", e); } }
     function buildPage() {
       page = document.createElement("div"); page.id = "plusPage"; page.dir = isEn() ? "ltr" : "rtl";
       page.innerHTML = `<div class="pp-in">
@@ -1064,7 +1093,6 @@
         <div id="ppCompare"></div>
         <div id="ppExtra"></div>
         <div id="ppAcct"></div>
-        <div id="ppFb"></div>
         <div class="pp-note">${(state.features || {}).creditMode ? t("هر پیام، ساخت و ویرایش تصویر، مشورت و جست‌وجوی وب از اعتبار اشتراکت کم می‌کنن و هزینه‌ی هر کار به طول و سختی درخواستت بستگی داره (پیام کوتاه و ساده ارزون‌تره). وقتی اعتبار تموم بشه باید اشتراک رو تمدید کنی و اعتبار مصرف‌نشده با تمدید منتقل می‌شه. اعدادِ «≈» تخمینی‌ان.", "Every message, image create/edit, counsel and web search spends your plan credit, and the cost depends on the length and difficulty of your request (short, simple messages are cheaper). When credit runs out you need to renew, and unused credit carries over on renewal. Numbers marked ≈ are estimates.") : t("سهمیه‌های روزانه (پیام، ساخت/ویرایش تصویر، جست‌وجو، پیام پریمیوم) هر روز ساعت ۰۰:۰۰ به‌وقت جهانی (UTC؛ ۰۳:۳۰ تهران) صفر می‌شن. تصویر پریمیوم روزانه نیست و برای کل دوره‌ی اشتراکه. جست‌وجوی وب فقط سهمیه‌ی روزانه داره و از اعتبار کیف پول کم نمی‌کنه؛ اعتبار کیف پول فقط برای متن پریمیوم، تصویر پریمیوم و ساخت/ویرایش تصویره. با پایان اشتراک، اعتبار باقی‌مانده دیگه قابل‌استفاده نیست؛ اگه قبل از پایان تمدید کنی اعتبار جمع می‌شه.", "Daily limits (messages, image create/edit, web search, premium text) reset every day at 00:00 UTC (03:30 Tehran). Premium images are not daily; they last the whole plan period. Web search only uses its daily quota and never spends wallet credit; wallet credit is only for premium text, premium images and image create/edit. When a plan ends, leftover wallet credit can no longer be used; if you renew before it ends, credit accumulates.")}</div>
         <div class="pp-note" id="ppPayNote"></div>
         <div class="pp-note pp-legal"><a href="https://suvreno.ir/pricing.html" target="_blank" rel="noopener">${t("تعرفه‌ها", "Pricing")}</a> · <a href="https://suvreno.ir/terms.html" target="_blank" rel="noopener">${t("قوانین و مقررات", "Terms")}</a> · <a href="https://suvreno.ir/privacy.html" target="_blank" rel="noopener">${t("حریم خصوصی", "Privacy")}</a> · <a href="https://suvreno.ir/refund.html" target="_blank" rel="noopener">${t("بازگشت وجه", "Refunds")}</a> · <a href="https://suvreno.ir/contact.html" target="_blank" rel="noopener">${t("تماس با ما", "Contact")}</a></div>
@@ -1854,7 +1882,7 @@ function packCard(K) {
     }
     /* ===== پل بات ← اپ: وقتی داخل اپ اندروید باز است، دستورهای گوشی که از بات آمده‌اند را از سرور می‌گیرد و اجرا می‌کند ===== */
     const amPhoneRelay = (() => {
-      let timer = null, busy = false;
+      let timer = null, busy = false, nextMs = 15000; /* فاصله‌ی بعدی را سرور تعیین می‌کند (فیلد next) تا مصرف سقف رایگان کم شود */
       const inApp = () => { try { return !!(window.SuvNative && typeof window.SuvNative.on === "function" && window.SuvNative.on()); } catch { return false; } };
       async function runOne(a) {
         try {
@@ -1869,6 +1897,7 @@ function packCard(K) {
         try {
           const r = await plusCall({ mode: "phone-cmd-poll" }, 12000);
           if (!r || !r.ok || !Array.isArray(r.cmds)) return;
+          if (Number(r.next) > 0) nextMs = Math.min(300000, Math.max(10000, Number(r.next) * 1000));
           for (const c of r.cmds) {
             const results = [];
             for (const a of (Array.isArray(c.actions) ? c.actions : []).slice(0, 3)) {
@@ -1882,7 +1911,9 @@ function packCard(K) {
       }
       function start() {
         if (timer) return;
-        timer = setInterval(tick, 15000);
+        timer = true;
+        const loop = () => setTimeout(async () => { try { await tick(); } catch { } loop(); }, nextMs);
+        loop();
         setTimeout(tick, 2500);
         document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(tick, 500); });
       }
@@ -2065,7 +2096,7 @@ function packCard(K) {
         });
       } else refreshStatus().then(() => { welcomeRef(); expiryReminder(); });
       document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshStatus(); });
-      setInterval(refreshStatus, 5 * 60e3);
+      setInterval(refreshStatus, 10 * 60e3);
       startPromo();
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

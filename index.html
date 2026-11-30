@@ -535,7 +535,6 @@
               var m=/^https?:\/\/([^\/]+)(\/.*)?$/i.exec(url);
               if(m){location.href="intent://"+m[1]+(m[2]||"/")+"#Intent;scheme=https;package="+PKGS[p].split(",")[0]+";S.browser_fallback_url="+encodeURIComponent(url)+";end";return}
             }
-            }
             var a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";
             a.style.display="none";document.body.appendChild(a);a.click();
             setTimeout(function(){try{a.remove()}catch(e){}},500);
@@ -674,7 +673,7 @@
 
 <script src="logo-data.js?v=5"></script>
 <script src="script.js?v=47"></script>
-<script src="plus.js?v=30"></script>
+<script src="plus.js?v=33"></script>
 <script src="theme.js?v=3"></script>
 <script src="theme-color.js?v=4"></script>
 <script src="games.js?v=3"></script>
@@ -684,6 +683,7 @@
 <script src="vn-orb.js?v=4" defer></script>
 <script src="app-update-notice.js?v=1" defer></script>
 <script src="new-chat-btn.js?v=1" defer></script>
+<script src="samples.js?v=1" defer></script>
 
 <script>
   /* ===========================================================
