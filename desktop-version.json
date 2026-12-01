@@ -1,12 +1,12 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "notes": [
-    "اطلاع‌رسانی خودکار نسخه‌ی جدید داخل برنامه",
-    "منوی «بررسی نسخه‌ی جدید» در منوی برنامه و سینی سیستم"
+    "صفحه‌ی شروع جدید با نوار بارگذاری متحرک و دکمه‌ی «تلاش دوباره» (مثل اپ اندروید)",
+    "فایل‌های سایت داخل خودِ برنامه‌اند و خودکار به‌روز می‌شوند؛ حتی با فیلتر شدن سایت، برنامه باز می‌شود"
   ],
-  "setupUrl": "https://github.com/sydabolfazlmohsenpour-alt/suvreno-desktop/releases/download/v1.2.0/Suvreno-Setup-1.2.0.exe",
-  "setupSize": 74728937,
-  "portableUrl": "https://github.com/sydabolfazlmohsenpour-alt/suvreno-desktop/releases/download/v1.2.0/Suvreno-Portable-1.2.0.exe",
-  "portableSize": 74486699,
+  "setupUrl": "https://github.com/sydabolfazlmohsenpour-alt/suvreno-desktop/releases/download/v1.3.0/Suvreno-Setup-1.3.0.exe",
+  "setupSize": 75288466,
+  "portableUrl": "https://github.com/sydabolfazlmohsenpour-alt/suvreno-desktop/releases/download/v1.3.0/Suvreno-Portable-1.3.0.exe",
+  "portableSize": 75046181,
   "pageUrl": "https://suvreno.ir/download.html#windows"
 }
