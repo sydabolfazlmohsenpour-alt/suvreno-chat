@@ -530,7 +530,69 @@
       try { renderPhoneAgent(); } catch {}
       try { renderDesktopAgent(); } catch {}
       try { chatAgentEvent(o); } catch {}
+      try { agWidget(o); } catch {}
     };
+
+    /* ---------- ویجت وضعیت ایجنت: مربع کوچک بالای نوار پیام (سمت چپ) + پنل زنده؛ فقط داخل اپ ---------- */
+    let wgSteps = [], wgState = "idle", wgHide = 0, wgOpen = false;
+    const wgStop = () => { try { const N = phNative(), D = dsk(); if (N) N.agentStop(); else if (D) D.agentStop(); } catch {} };
+    function wgCss() {
+      if (document.getElementById("agWgCss")) return;
+      const st = document.createElement("style"); st.id = "agWgCss";
+      st.textContent = "#agChip{align-self:flex-start;width:44px;height:44px;border-radius:12px;border:1px solid rgba(var(--ac1-rgb),.55);background:var(--surface,#10151c);color:var(--text,#fff);font-size:20px;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;position:relative;direction:ltr}#agChip.on{display:flex}#agChip.run::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#2ecc71;animation:agPulse 1.2s infinite}#agChip.ask{border-color:#f5a623}#agChip.err{border-color:#c0392b}@keyframes agPulse{50%{opacity:.25}}"
+        + ".agw-row{padding:7px 10px;margin-top:6px;border-radius:10px;background:rgba(0,0,0,.25);font-size:14px;line-height:1.7}.agw-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.agw-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}";
+      document.head.appendChild(st);
+    }
+    function wgChip() {
+      wgCss();
+      let c = document.getElementById("agChip");
+      if (!c) {
+        const wrap = document.querySelector(".composer-wrap"); if (!wrap) return null;
+        c = document.createElement("button"); c.type = "button"; c.id = "agChip"; c.setAttribute("aria-label", t("وضعیت ایجنت", "Agent status"));
+        c.addEventListener("click", () => wgPanel(true));
+        wrap.insertBefore(c, wrap.firstChild);
+      }
+      return c;
+    }
+    function wgRender() {
+      const c = wgChip(); if (c) {
+        const on = wgState !== "idle";
+        c.className = on ? "on " + (wgState === "run" ? "run" : wgState === "ask" ? "ask" : wgState === "err" ? "err" : "") : "";
+        c.textContent = wgState === "done" ? "✅" : wgState === "err" ? "⚠️" : wgState === "stop" ? "⏹" : wgState === "ask" ? "❓" : "🤖";
+      }
+      if (wgOpen) wgPanel(false);
+    }
+    function wgPanel(open) {
+      const old = document.getElementById("agWgPanel");
+      if (!open && !wgOpen) return;
+      wgOpen = true; if (old) old.remove();
+      const ov = document.createElement("div"); ov.id = "agWgPanel"; ov.className = "ag-ov";
+      const running = wgState === "run" || wgState === "ask";
+      const title = running ? t("ایجنت در حال کار است…", "The agent is working…") : wgState === "done" ? t("کار تموم شد", "Finished") : wgState === "err" ? t("ایجنت متوقف شد", "The agent stopped") : t("آخرین کار ایجنت", "Last agent run");
+      const rows = wgSteps.length ? wgSteps.slice(-30).map((o) => `<div class="agw-row">${o.type === "done" ? "✅" : o.type === "error" ? "⚠️" : o.type === "stopped" ? "⏹" : o.type === "ask" ? "❓" : "•"} ${esc(o.text || "")}</div>`).join("") : `<div class="pp-mut">${t("هنوز کاری شروع نشده.", "Nothing yet.")}</div>`;
+      ov.innerHTML = `<div class="ag-box"><div class="agw-h"><b>🤖 ${title}</b></div>${rows}<div class="agw-btns">${running ? `<button type="button" data-w="stop">${t("توقف", "Stop")}</button>` : ""}<button type="button" class="gh" data-w="close">${t("بستن", "Close")}</button></div></div>`;
+      ov.addEventListener("click", (e) => {
+        const b = e.target.closest && e.target.closest("button[data-w]");
+        if (b && b.getAttribute("data-w") === "stop") { wgStop(); return; }
+        if ((b && b.getAttribute("data-w") === "close") || e.target === ov) { wgOpen = false; ov.remove(); }
+      });
+      document.body.appendChild(ov);
+      const box = ov.querySelector(".ag-box"); if (box) box.scrollTop = box.scrollHeight;
+    }
+    function agWidget(o) {
+      if (!phNative() && !dsk()) return;
+      clearTimeout(wgHide);
+      if (o.type === "started") { wgSteps = []; wgState = "run"; }
+      else if (o.type === "ask") wgState = "ask";
+      else if (o.type === "step") { if (wgState !== "run") wgState = "run"; }
+      else if (o.type === "done") wgState = "done";
+      else if (o.type === "error") wgState = "err";
+      else if (o.type === "stopped") wgState = "stop";
+      if (o.text) wgSteps.push(o);
+      if (wgSteps.length > 60) wgSteps.shift();
+      wgRender();
+      if (wgState === "done" || wgState === "stop" || wgState === "err") wgHide = setTimeout(() => { if (!wgOpen) { wgState = "idle"; wgRender(); } }, 15000);
+    }
     function renderPhoneAgent() {
       const x = document.getElementById("ppAgentPhone"); if (!x) return;
       const N = phNative(); if (!N) { x.innerHTML = ""; return; }
@@ -567,7 +629,7 @@
             }
             const out = JSON.parse(N.agentStart(code, task));
             if (!out.ok) { toast(out.message || t("شروع نشد.", "Couldn't start."), 6000); b.disabled = false; return; }
-            phLog = []; phRunning = true; toast(t("ایجنت شروع کرد؛ برنامه به صفحه‌ی اصلی می‌رود.", "Agent started; going to the home screen."), 4000);
+            phLog = []; phRunning = true; toast(t("ایجنت شروع کرد. وضعیتش را با مربع 🤖 بالای نوار پیام ببین.", "Agent started. See its status in the 🤖 square above the composer."), 4000);
           } catch { toast(t("شروع نشد؛ دوباره امتحان کن.", "Couldn't start; try again.")); }
           renderPhoneAgent();
         }
@@ -669,7 +731,7 @@
           const out = JSON.parse(phNative().agentStart(code, task));
           if (!out.ok) { setNote(out.message || t("شروع نشد.", "Couldn't start.")); btns[1] && (btns[1].disabled = false); return; }
           chatRun = { note: setNote, task };
-          setNote(t("ایجنت شروع کرد؛ برنامه به صفحه‌ی اصلی می‌رود. با جعبه‌ی روی صفحه هر لحظه می‌توانی متوقفش کنی.", "The agent started; the app goes to the home screen. You can stop it any time from the on-screen box."));
+          setNote(t("ایجنت شروع کرد. با مربع 🤖 بالای نوار پیام ببین چه می‌کند و هر لحظه می‌توانی متوقفش کنی.", "The agent started. Tap the 🤖 square above the composer to watch it or stop it any time."));
         } else {
           const ack = await new Promise((res) => { extAck = res; setTimeout(() => { if (extAck) { extAck = null; res({ ok: false, error: "timeout" }); } }, 5000); window.postMessage({ source: "suvreno-chat", type: "run", task, code }, location.origin); });
           if (!ack.ok) { setNote(t("افزونه جواب نداد. آن را باز کن (آیکن Suvreno Agent) و دوباره امتحان کن.", "The extension didn't answer. Open it (Suvreno Agent icon) and try again.")); return; }
@@ -737,11 +799,17 @@
         no.addEventListener("click", () => { go.disabled = true; no.disabled = true; note.textContent = t("لغو شد.", "Cancelled."); });
       });
     }
+    /* چند ابزار پشت‌سرهم (هوا + پیام/آلارم/جستجو، یا پیام/تماس + آلارم): کار ایجنت است؛ فقط برای فیلتر اولیه، تصمیم نهایی با سرور */
+    function agChainLooks(s) {
+      s = String(s || "");
+      const w = /(آب\s*و\s*هوا|(?:^|\s)هوا(?:ی|\s|$)|بارون|باران|آفتابی|دمای|weather)/i.test(s), m = /(پیام\s*(?:بده|بفرست|بزن|بذار)|پیامک|اس\s*ام\s*اس|\bsms\b|زنگ\s*بزن|تماس\s*بگیر|بگو\s*به|خبر\s*بده)/i.test(s), a = /(آلارم|الارم|یادآور|alarm)/i.test(s), q = /(جستجو\s*کن|سرچ\s*کن|بگرد|search)/i.test(s);
+      return (w && (m || a || q)) || (m && a) || (q && (m || a));
+    }
     async function agentRoute(text) {
       try {
         if (!findToken()) return false;
         const task = String(text || "").trim();
-        if (task.length < 4 || task.length > 500 || !AG_LOOKS.test(task)) return false;
+        if (task.length < 4 || task.length > 500 || !(AG_LOOKS.test(task) || agChainLooks(task))) return false;
         const r = await plusCall({ mode: "plus-intent", text: task, device: agDevice() }, 15000);
         if (!r || !r.ok) return false;
         let route = r.route;
@@ -795,7 +863,7 @@
       document.head.appendChild(st);
     }
     const JB_ST = { scheduled: ["در انتظار", "Waiting", ""], running: ["در حال اجرا", "Running", ""], done: ["انجام شد", "Done", "ok"], failed: ["ناموفق", "Failed", "bad"], device_wait: ["منتظر اجرا روی دستگاه تو", "Waiting for your device", "bad"], claimed: ["در حال شروع روی دستگاه", "Starting on device", ""] };
-    const JB_KIND = { article: ["مقاله", "Article"], research: ["گزارش", "Report"], monitor: ["بررسی صفحه", "Page check"], needs_login: ["نیازمند ورود (روی دستگاه)", "Needs login (on device)"], api_check: ["خواندن پنل با API", "Panel via API"] };
+    const JB_KIND = { article: ["مقاله", "Article"], research: ["گزارش", "Report"], monitor: ["بررسی صفحه", "Page check"], needs_login: ["نیازمند ورود (روی دستگاه)", "Needs login (on device)"], api_check: ["خواندن پنل با API", "Panel via API"], chain: ["زنجیره‌ی چندمرحله‌ای", "Multi-step chain"] };
     function openJobsSheet(startTab) {
       jobCss(); agCss();
       let sh = document.getElementById("jbSheet");
@@ -803,7 +871,7 @@
         sh = document.createElement("div"); sh.id = "jbSheet"; sh.className = "ag-ov"; sh.style.display = "none";
         sh.innerHTML = `<div class="ag-box" dir="${isEn() ? "ltr" : "rtl"}"><button type="button" class="ag-x" aria-label="close">×</button><h3>⏰ ${t("کارهای زمان‌بندی‌شده", "Scheduled tasks")}</h3>
           <div class="pp-mut">${t("یک کار با زمان مشخص بده (مثلاً «امشب ساعت ۱۰ از این منابع یک گزارش بساز»). Suvreno سر وقت خودش انجام می‌دهد و نتیجه را اینجا می‌گذارد؛ لازم نیست آنلاین باشی. نتیجه به اپ، چت و (اگر ایمیلت تأیید شده باشد) ایمیلت می‌رسد. اگر سایت وردپرسی‌ات را در تب «سایت من» وصل کنی، می‌توانی انتخاب کنی مستقیم منتشر شود یا اول خودت ببینی. اگر پنل‌ات API دارد، در تب «API پنل‌ها» فقط‌خواندنی وصلش کن تا سر ساعت (حتی وقتی دستگاهت خاموش است) چک شود.", "Give a task with a time. Suvreno runs it on schedule and leaves the result here; you don't need to be online. Results go to the app, chat and (if your email is verified) email. Connect your WordPress site in the My site tab to publish directly or review first. To check a panel that has an API, connect it (read-only) in the Panel APIs tab.")}</div>
-          <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
+          <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="agents">${t("ایجنت‌ها", "Agents")}</button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
           <div id="jbBody"></div></div>`;
         sh.addEventListener("click", (e) => {
           if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) { sh.style.display = "none"; return; }
@@ -814,7 +882,7 @@
       }
       sh.style.display = "flex"; jbTab(startTab || "jobs");
     }
-    const jbState = { tab: "jobs", list: null, prop: null, view: null, apiList: null, apiEdit: null };
+    const jbState = { tab: "jobs", list: null, prop: null, view: null, apiList: null, apiEdit: null, bgOpen: false };
     function jbMsg(text, kind) { const m = document.getElementById("jbMsg"); if (m) { m.className = "jb-msg " + (kind || ""); m.textContent = text || ""; } }
     function jbSetTabs() { document.querySelectorAll("#jbSheet .jb-tabs button").forEach((b) => b.classList.toggle("on", b.getAttribute("data-tab") === jbState.tab)); const u = document.getElementById("jbUnread"); if (u) u.textContent = jbState.list && jbState.list.unread ? " (" + num(jbState.list.unread) + ")" : ""; }
     async function jbTab(tab) {
@@ -825,6 +893,7 @@
       try {
         if (tab === "api") { const r = await plusCall({ mode: "plus-api-list" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.apiList = r; jbRenderApi(r); return; }
         if (tab === "site") { const r = await plusCall({ mode: "plus-site-get" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.siteType = ""; jbRenderSite(r); return; }
+        if (tab === "agents") { const r = await plusCall({ mode: "plus-agent-list" }); if (!r || !r.ok) throw new Error(r && r.message); const old = jbState.ag || {}; jbState.ag = { data: r, draft: old.draft || null }; jbRenderAgents(); return; }
         if (tab === "me") { const r = await plusCall({ mode: "plus-profile-get" }); if (!r || !r.ok) throw new Error(r && r.message); jbRenderMe(r.profile || {}); return; }
         const r = await plusCall({ mode: "plus-job-list" }); if (!r || !r.ok) throw new Error(r && r.message);
         jbState.list = r; jbSetTabs();
@@ -861,17 +930,179 @@
         jbMsg(t("یک تب تازه باز شد و ایجنت همان‌جا کار می‌کند؛ نتیجه بعد از پایان در تب «نتیجه‌ها» می‌آید.", "A new tab opened and the agent is working; the result will appear in Results."), "ok");
       }
     }
+    /* بیدارکردن پرسیدنِ پس‌زمینه‌ی اپ اندروید (اگر پیش‌تر چون بات وصل نبود خاموش شده بود) */
+    function jbWake() { try { const n = window.SuvrenoNative; if (n && typeof n.relayWake === "function") n.relayWake(); } catch { } }
+    function jbStepFa(s) {
+      const hm = (h, m) => String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0"), who = esc(s.name || s.number || "?");
+      const c = s.if === "rain" ? t(" — فقط اگر بارانی بود", " — only if rainy") : s.if === "dry" ? t(" — فقط اگر بارانی نبود", " — only if not rainy") : "";
+      if (s.t === "weather") return "🌦️ " + t("چک آب‌وهوای ", "Check weather in ") + esc(s.city) + (s.when === "tomorrow" ? t(" (فردا)", " (tomorrow)") : "");
+      if (s.t === "search") return "🔎 " + t("جستجوی «", "Search \"") + esc(s.query) + t("»", "\"");
+      if (s.t === "alarm") return "⏰ " + t("آلارم ساعت ", "Alarm at ") + hm(s.hour, s.minute) + (s.label ? " — " + esc(s.label) : "");
+      if (s.t === "sms") return "💬 " + t("پیامک به «", "SMS to \"") + who + t("»: «", "\": \"") + esc(s.body || "") + t("»", "\"") + c;
+      if (s.t === "call") return "📞 " + t("تماس با «", "Call ") + who + t("»", "") + c;
+      return esc(s.t || "");
+    }
+    function jbChainBox(p) {
+      if (!p || p.kind !== "chain" || !Array.isArray(p.steps)) return "";
+      const inApp = !!(window.SuvrenoNative && window.SuvrenoNative.relayWake);
+      return `<div class="jb-it"><b>${t("مرحله‌هایی که سر ساعت خودکار اجرا می‌شوند", "Steps that will run automatically at the scheduled time")}</b><ol style="margin:6px 0 0;padding-inline-start:20px">${p.steps.map((s) => `<li style="margin:4px 0">${jbStepFa(s)}</li>`).join("")}</ol><div class="ag-mut">${t("هوا و جستجو را سرور انجام می‌دهد؛ آلارم و پیامک و تماس را اپ اندروید سوورنو روی گوشی (گوشی روشن و آنلاین باشد، معمولاً تا حدود ۶ دقیقه بعد از ساعت). متن پیامک‌ها همین است که می‌بینی. پیامک و تماس بدون تأیید خودت اجرا نمی‌شوند، مگر «اجرای خودکار همه‌ی کارها» را روشن کنی. برای این نوع کار منبع و انتشار لازم نیست.", "Weather/search run on the server; alarms, SMS and calls run by the Suvreno Android app on your phone (phone on and online; usually within ~10 minutes). SMS texts are exactly as shown. SMS and calls need your approval unless you turn on auto-run. Sources/publishing are not used for this kind of task.")}${inApp ? "" : "<br><b>" + t("⚠️ الان داخل اپ اندروید نیستی؛ مرحله‌های گوشی فقط با اپ اندروید سوورنو اجرا می‌شوند.", "⚠️ You are not in the Android app; phone steps only run through the Suvreno Android app.") + "</b>"}</div></div>`;
+    }
+    function jbConfirmBox(L) {
+      const c = (L && L.confirms) || [];
+      if (!c.length) return "";
+      return c.map((x) => `<div class="jb-it"><b>🔐 ${t("منتظر تأیید توست", "Waiting for your approval")}</b><div class="ag-mut" style="white-space:pre-wrap">${esc(x.summary || "")}<br>${t("تا ", "Until ")}${esc(x.untilText || "")}</div><div class="ag-actions"><button type="button" class="jb-b" data-jb="jconf" data-yes="1" data-id="${esc(x.id)}">${t("تأیید و اجرا", "Approve & run")}</button><button type="button" class="jb-b sec" data-jb="jconf" data-yes="0" data-id="${esc(x.id)}">${t("نه، لغو", "No, cancel")}</button></div></div>`).join("");
+    }
+    /* قطعه‌ی ۶: راهنمای پس‌زمینه/باتری (فقط داخل اپ اندروید؛ پل بومی: bgInfo/bgOpen/bgResetGap) */
+    function jbBgNative() { try { const n = window.SuvrenoNative; return n && typeof n.bgInfo === "function" ? n : null; } catch { return null; } }
+    function jbBgInfo() { const n = jbBgNative(); if (!n) return null; try { const o = JSON.parse(n.bgInfo() || "{}"); return o && o.family ? o : null; } catch { return null; } }
+    function jbBgProblems(o) {
+      const p = [], age = o.lastPollAt ? Number(o.now) - Number(o.lastPollAt) : -1;
+      if (!o.notif) p.push("notif");
+      if (!o.ignoring) p.push("opt");
+      if (o.relayOn && (age < 0 || age > 12 * 60000)) p.push("stale");
+      if (Number(o.maxGapMs) > 10 * 60000) p.push("gap");
+      return p;
+    }
+    function jbBgAuto() {
+      try {
+        const o = jbBgInfo(); if (!o || !jbBgProblems(o).length) return;
+        let seen = ""; try { seen = localStorage.getItem("svBgGuideSeen") || ""; } catch { }
+        if (seen === "1") return;
+        try { localStorage.setItem("svBgGuideSeen", "1"); } catch { }
+        jbState.bgOpen = true;
+      } catch { }
+    }
+    function jbBgBox() {
+      const o = jbBgInfo(); if (!o) return "";
+      const p = jbBgProblems(o), ok = !p.length;
+      return `<div class="jb-it"><b>${t("پس‌زمینه و باتری", "Background & battery")}<span class="jb-bd ${ok ? "ok" : "bad"}">${ok ? t("آماده", "Ready") : t("نیاز به تنظیم", "Needs setup")}</span></b><div class="ag-mut">${ok ? t("برای اجرای کارها وقتی اپ بسته است، تنظیمات این گوشی مشکلی نشان نمی‌دهد.", "Nothing blocks background runs on this phone.") : t("ممکن است گوشی اپ را در پس‌زمینه ببندد و کارهای گوشی دیر یا هیچ‌وقت اجرا نشوند.", "The phone may stop the app in the background, so phone steps could run late or never.")}</div><button type="button" class="jb-b sec" data-jb="bgopen">${t("راهنمای مرحله‌ای", "Step-by-step guide")}</button></div>`;
+    }
+    function jbBgVendorText(f) {
+      const m = {
+        samsung: ["سامسونگ", "Samsung", "تنظیمات ← باتری ← «محدودیت‌های مصرف در پس‌زمینه»: سوورنو را از «برنامه‌های خوابیده» و «خواب عمیق» دربیاور و به «برنامه‌هایی که هرگز نمی‌خوابند» اضافه کن. بعد تنظیمات ← برنامه‌ها ← سوورنو ← باتری ← «بدون محدودیت».", "Settings → Battery → Background usage limits: remove Suvreno from Sleeping/Deep sleeping apps and add it to Never sleeping apps. Then Settings → Apps → Suvreno → Battery → Unrestricted."],
+        xiaomi: ["شیائومی / ردمی / پوکو", "Xiaomi / Redmi / POCO", "تنظیمات ← برنامه‌ها ← مدیریت برنامه‌ها ← سوورنو: «شروع خودکار» (Autostart) را روشن کن و «صرفه‌جویی باتری» را روی «بدون محدودیت» بگذار. در لیست برنامه‌های اخیر روی کارت سوورنو نگه دار و «قفل» را بزن.", "Settings → Apps → Manage apps → Suvreno: turn Autostart on and set Battery saver to No restrictions. In Recents, long-press the Suvreno card and tap Lock."],
+        huawei: ["هواوی / آنر", "Huawei / Honor", "تنظیمات ← باتری ← «راه‌اندازی برنامه» (App launch): سوورنو را «مدیریت دستی» کن و هر سه گزینه (اجرای خودکار، اجرای ثانویه، اجرا در پس‌زمینه) را روشن بگذار.", "Settings → Battery → App launch: set Suvreno to Manage manually and enable all three toggles."],
+        oppo: ["اوپو", "OPPO", "تنظیمات ← باتری ← سوورنو: «اجازه‌ی فعالیت در پس‌زمینه» را روشن کن؛ در مدیریت برنامه‌ها «شروع خودکار» را هم روشن کن و کارت اپ را در لیست اخیر قفل کن.", "Settings → Battery → Suvreno: allow background activity; enable Auto-start in app management and lock the app card in Recents."],
+        realme: ["ریلمی", "realme", "تنظیمات ← باتری ← سوورنو: «اجازه‌ی فعالیت در پس‌زمینه» را روشن کن؛ در مدیریت برنامه‌ها «شروع خودکار» را هم روشن کن و کارت اپ را در لیست اخیر قفل کن.", "Settings → Battery → Suvreno: allow background activity; enable Auto-start in app management and lock the app card in Recents."],
+        vivo: ["ویوو", "vivo", "تنظیمات ← باتری ← «مصرف باتری در پس‌زمینه» ← سوورنو ← «اجازه»؛ و در مدیریت برنامه‌ها «شروع خودکار» را روشن کن.", "Settings → Battery → Background power consumption → Suvreno → Allow; also enable Autostart in app management."],
+        oneplus: ["وان‌پلاس", "OnePlus", "تنظیمات ← باتری ← بهینه‌سازی باتری ← سوورنو ← «بهینه نشود»؛ و «شروع خودکار» را روشن کن.", "Settings → Battery → Battery optimization → Suvreno → Don't optimize; enable Auto-launch."],
+        other: ["گوشی شما", "Your phone", "اسم منوها در هر گوشی فرق می‌کند. در تنظیمات دنبال «شروع خودکار»، «اجرا در پس‌زمینه» یا «بدون محدودیت» برای سوورنو بگرد.", "Menu names differ per phone. Look for Autostart, Run in background or Unrestricted for Suvreno."],
+      };
+      return m[f] || m.other;
+    }
+    function jbRenderBg() {
+      const body = document.getElementById("jbBody"); if (!body) return;
+      const o = jbBgInfo(); if (!o) { jbState.bgOpen = false; return jbRenderJobs(); }
+      const f = o.family, v = jbBgVendorText(f), p = jbBgProblems(o), age = o.lastPollAt ? Math.max(0, Math.round((Number(o.now) - Number(o.lastPollAt)) / 60000)) : -1;
+      const mk = (fa, en, step) => `<button type="button" class="jb-b sec" data-jb="bgset" data-step="${step}">${t(fa, en)}</button>`;
+      const card = (n, ti, ok, desc, btns) => `<div class="jb-it"><b>${n}. ${ti}${ok === null ? "" : (ok ? " ✅" : " ⚠️")}</b><div class="ag-mut" style="white-space:pre-wrap">${desc}</div><div class="ag-actions">${btns}</div></div>`;
+      const vendorBtns = (f === "xiaomi" || f === "huawei" || f === "oppo" || f === "realme" || f === "vivo" || f === "oneplus" ? mk("باز کردن «شروع خودکار»", "Open Autostart", "autostart") : "") + (f === "samsung" || f === "xiaomi" || f === "huawei" || f === "oppo" || f === "realme" ? mk("باز کردن تنظیمات باتری برند", "Open brand battery settings", "battery") : "") + mk("اطلاعات برنامه", "App info", "app");
+      const stale = p.includes("stale"), gap = p.includes("gap");
+      const testTxt = age < 0 ? t("هنوز هیچ بررسیِ پس‌زمینه‌ای ثبت نشده. اگر این اپ تازه نصب/وارد شده، چند دقیقه بعد دوباره باز کن.", "No background check recorded yet. If you just signed in, check again in a few minutes.")
+        : t("آخرین بررسیِ پس‌زمینه: " + num(age) + " دقیقه پیش.", "Last background check: " + num(age) + " min ago.") + (stale ? t(" این زیادی است؛ احتمالاً سیستم گوشی اپ را بسته.", " That is too long; the phone may have stopped the app.") : "") + (Number(o.maxGapMs) > 0 ? "\n" + t("بزرگ‌ترین وقفه بین دو بررسی: " + num(Math.round(Number(o.maxGapMs) / 60000)) + " دقیقه (عادی: تا حدود ۵ دقیقه).", "Longest gap between checks: " + num(Math.round(Number(o.maxGapMs) / 60000)) + " min (normal: up to ~5).") + (gap ? t(" این بیشتر از عادی است.", " That is more than normal.") : "") : "");
+      body.innerHTML = `<button type="button" class="jb-b sec" data-jb="bgback">${t("← برگشت", "← Back")}</button>
+        <div class="jb-it"><b>${t("چرا این مهم است؟", "Why this matters")}</b><div class="ag-mut">${t("آلارم، پیامک و تماسِ کارهای زمان‌بندی‌شده را اپ روی گوشی انجام می‌دهد. بعضی گوشی‌ها (" + v[0] + ") برای صرفه‌جویی باتری اپ را در پس‌زمینه می‌بندند و کار دیر یا هیچ‌وقت اجرا نمی‌شود. گوشی خاموش یا بدون اینترنت هم کاری انجام نمی‌دهد.", "Alarms, SMS and calls of scheduled tasks run on your phone. Some phones (" + v[1] + ") stop apps in the background to save battery, so a task may run late or never. A phone that is off or offline cannot run anything.")}</div></div>
+        ${card(1, t("اجازه‌ی اعلان", "Notifications"), !!o.notif, t("بدون اعلان، آلارم صدا نمی‌دهد و نتیجه‌ی کارها را نمی‌بینی.", "Without notifications alarms stay silent and you won't see results."), mk("باز کردن تنظیمات اعلان", "Open notification settings", "notif"))}
+        ${card(2, t("باتری: «بدون محدودیت»", "Battery: unrestricted"), !!o.ignoring, t("فهرست «بهینه‌سازی باتری» باز می‌شود. اگر فقط برنامه‌های محدود را نشان داد، بالای صفحه «همه‌ی برنامه‌ها» را بزن، سوورنو را پیدا کن و روی «بهینه نشود / Don't optimize» بگذار.", "The battery optimization list opens. If it only lists some apps, switch to All apps, find Suvreno and choose Don't optimize."), mk("باز کردن فهرست بهینه‌سازی باتری", "Open battery optimization list", "optimization"))}
+        ${card(3, t("تنظیم اختصاصی " + v[0], "Settings for " + v[1]), null, t(v[2], v[3]) + "\n" + t("این صفحه‌ها بین نسخه‌های سیستم فرق می‌کنند؛ اگر دکمه چیزی باز نکرد یا «اطلاعات برنامه» باز شد، مسیر بالا را دستی برو.", "These screens vary by system version; if a button opens nothing or only App info, follow the path above manually."), vendorBtns)}
+        ${card(4, t("خودآزمایی", "Self-test"), age >= 0 && !stale ? true : (age < 0 ? null : false), testTxt + "\n" + t("برای تست واقعی: بعد از تنظیمات بالا، اپ را ببند، ۱۵ دقیقه صبر کن و دوباره این صفحه را باز کن؛ «آخرین بررسی» باید چند دقیقه‌ی اخیر باشد.", "For a real test: after the settings above, close the app, wait 15 minutes and reopen this page; the last check should be only a few minutes old."), mk("بررسی دوباره", "Check again", "refresh") + mk("صفر کردن وقفه‌ی ثبت‌شده", "Reset recorded gap", "reset"))}`;
+    }
+    /* قطعه‌ی ۷: تب «ایجنت‌ها» (ایجنت‌های اختصاصیِ روزانه؛ فقط پلن‌های پولی) */
+    const AGT_UI = {
+      news: { ic: "📰", fa: "اخبار روز", en: "Daily news", d: "هر روز خبرهای تازه‌ی یک موضوع را جمع می‌کند و خلاصه‌ی منبع‌دار می‌دهد.", de: "Collects fresh news on a topic every day with a sourced summary.", at: "08:00", f: [["topic", "موضوع خبرها", "News topic", "text", "مثلاً هوش مصنوعی"]], perms: "search" },
+      weather_alarm: { ic: "⛅", fa: "آب‌وهوا و آلارم", en: "Weather & alarm", d: "هوای شهرت را چک می‌کند و آلارم می‌گذارد (اپ اندروید).", de: "Checks your city's weather and sets an alarm (Android app).", at: "21:00", f: [["city", "شهر", "City", "text", "تهران"], ["alarm", "ساعت آلارم", "Alarm time", "time", ""], ["when", "هوای کدام روز؟", "Weather for", "when", ""]], perms: "weather+alarm" },
+      alarm: { ic: "⏰", fa: "آلارم روزانه", en: "Daily alarm", d: "هر روز یک آلارم روی گوشی می‌گذارد.", de: "Sets an alarm on your phone every day.", at: "21:00", f: [["alarm", "ساعت آلارم", "Alarm time", "time", ""], ["label", "عنوان (اختیاری)", "Label (optional)", "text", "بیدار شو"]], perms: "alarm" },
+      daily_msg: { ic: "💬", fa: "پیام روزانه", en: "Daily message", d: "هر روز یک پیامک ثابت می‌فرستد؛ هر بار با تأیید تو (تا وقتی خودکارش نکنی).", de: "Sends a fixed SMS every day; each time with your approval (until you set it to auto).", at: "09:00", f: [["contact", "گیرنده (اسم در مخاطبین یا شماره)", "Recipient (contact name or number)", "text", "مامان"], ["body", "متن پیام", "Message", "area", "صبح بخیر ☀️"]], perms: "sms" },
+      monitor: { ic: "🔎", fa: "پایش صفحه", en: "Page watch", d: "هر روز چند صفحه را بررسی می‌کند و تغییرها را گزارش می‌دهد.", de: "Checks a few pages every day and reports changes.", at: "10:00", f: [["urls", "آدرس صفحه‌ها (هر خط یکی، https)", "Page URLs (one per line, https)", "area", "https://example.com/news"], ["what", "دنبال چه تغییری؟ (اختیاری)", "What to look for (optional)", "text", "قیمت جدید"]], perms: "" },
+      custom: { ic: "✨", fa: "کار دلخواه", en: "Custom task", d: "کار را خودت بنویس؛ Suvreno آن را به مرحله‌ها می‌شکند و پیش از ساخت نشانت می‌دهد.", de: "Describe the task; Suvreno splits it into steps and shows them before creating.", at: "08:00", f: [["task", "کار روزانه چیست؟", "What should it do every day?", "area", "هر روز آب‌وهوای تهران را چک کن؛ اگر بارانی بود به مامان پیام بده دیرتر می‌آیم"]], perms: "" },
+    };
+    function jbAgChip(txt) { return `<span class="jb-bd">${esc(txt)}</span>`; }
+    function jbRenderAgents() {
+      const body = document.getElementById("jbBody"); if (!body) return;
+      const S = jbState.ag || (jbState.ag = {}), r = S.data; if (!r) return;
+      const head = `<div class="pp-mut">${t("ایجنت اختصاصی یعنی یک کار روزانه با اسم و ساعت خودش. بعد از ساخت هر روز همان ساعت (به وقت تهران) خودکار اجرا می‌شود و نتیجه در «نتیجه‌ها» می‌آید. کارهای گوشی (آلارم، پیامک، تماس) را اپ اندروید روی گوشی روشن و آنلاین انجام می‌دهد.", "A dedicated agent is a daily task with its own name and time. It runs automatically every day (Tehran time) and results appear under Results. Phone steps (alarm, SMS, call) run through the Android app on a phone that is on and online.")}</div>`;
+      if (r.needPlan) {
+        body.innerHTML = `${head}<div class="jb-it"><b>🔒 ${t("ایجنت‌های اختصاصی فقط در پلن‌های پولی‌اند", "Dedicated agents need a paid plan")}</b><div class="ag-mut">${t("با پلن Start تا ۳ ایجنت و با Plus تا ۷ ایجنت داری. کار زمان‌بندی‌شده‌ی تکی (تب «کارها») همچنان برای همه هست.", "Start gives up to 3 agents and Plus up to 7. One-off scheduled tasks (Tasks tab) remain available to everyone.")}</div><button type="button" class="jb-b" data-jb="agbuy">${t("دیدن پلن‌ها و خرید", "See plans")}</button></div>`;
+        return;
+      }
+      if (S.draft) { jbRenderAgDraft(head); return; }
+      const cards = (r.agents || []).map((a) => {
+        const tp = AGT_UI[a.template] || AGT_UI.custom, perms = (a.perms || []).map((p) => jbAgChip((r.permFa && r.permFa[p] || p).split(" (")[0])).join(" ");
+        const st = a.enabled ? jbAgChip(t("فعال", "Active")) : jbAgChip(t("متوقف", "Paused"));
+        const rec = (a.recent || []).map((x) => `<div class="ag-mut">• ${esc(x.atText)} ${x.status === "ok" ? "✅" : "⚠️"} ${esc(x.snippet || "")}</div>`).join("");
+        return `<div class="jb-it" data-agid="${esc(a.id)}"><b>${tp.ic} ${esc(a.name)} ${st}</b>
+          <div class="ag-mut">${t("هر روز ساعت", "Every day at")} ${esc(a.at)} · ${a.enabled && a.nextText ? t("اجرای بعدی: ", "Next: ") + esc(a.nextText) : ""}${a.lastRunText ? " · " + t("آخرین اجرا: ", "Last run: ") + esc(a.lastRunText) : ""}</div>
+          <div class="ag-mut" style="white-space:pre-wrap">${esc(a.task || "")}</div>
+          <div style="margin-top:4px">${perms}</div>
+          ${a.waiting ? `<div class="jb-msg bad" style="margin-top:6px">${t("منتظر تأیید توست: " + a.waiting + " مورد. در تب «کارها» ← «منتظر تأیید».", a.waiting + " item(s) wait for your approval: Tasks tab → Waiting for approval.")}</div>` : ""}
+          ${a.lastError && a.enabled ? `<div class="ag-mut">⚠️ ${esc(a.lastError)}</div>` : ""}
+          ${rec}
+          <label class="jb-lb" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-jb="agauto" data-id="${esc(a.id)}" ${a.auto ? "checked" : ""}> ${t("کاملاً خودکار (پیامک/تماس بدون پرسیدن)", "Fully automatic (SMS/calls without asking)")}</label>
+          <div class="ag-mut">${a.auto ? (a.autoActive ? t("فعال است.", "Active.") : t("روشن شد؛ ولی تا " + r.warmRuns + " اجرای موفق همچنان تأیید می‌خواهد.", "On, but approval is still required until " + r.warmRuns + " successful runs.")) : t("خاموش: هر پیامک/تماس قبل از اجرا تأیید تو را می‌خواهد.", "Off: every SMS/call asks for your approval first.")}</div>
+          <div class="jb-row" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input class="jb-f" style="flex:1;min-width:110px" data-agname value="${esc(a.name)}" maxlength="40"><input class="jb-f" type="time" style="width:110px" data-agat value="${esc(a.at)}"><button type="button" class="jb-b sec" data-jb="agedit" data-id="${esc(a.id)}">${t("ذخیره", "Save")}</button></div>
+          <div class="jb-row" style="display:flex;gap:6px;flex-wrap:wrap">${a.enabled ? `<button type="button" class="jb-b sec" data-jb="agpause" data-id="${esc(a.id)}">⏹ ${t("توقف فوری", "Stop now")}</button><button type="button" class="jb-b sec" data-jb="agrun" data-id="${esc(a.jobId)}">▶ ${t("اجرا همین الان", "Run now")}</button>` : `<button type="button" class="jb-b" data-jb="agresume" data-id="${esc(a.id)}">▶ ${t("ادامه", "Resume")}</button>`}<button type="button" class="jb-b sec" data-jb="agdel" data-id="${esc(a.id)}">🗑 ${t("حذف", "Delete")}</button></div></div>`;
+      }).join("");
+      const can = (r.count || 0) < (r.max || 0);
+      body.innerHTML = `${head}<div class="ag-mut" style="margin-top:6px">${t("سطح تو: ", "Your tier: ")}${esc(r.tierLabel || "")} · ${num(r.count || 0)}/${num(r.max || 0)} ${t("ایجنت", "agents")}</div>${cards || `<div class="jb-it ag-mut">${t("هنوز ایجنتی نساخته‌ای.", "No agents yet.")}</div>`}
+        ${can ? `<button type="button" class="jb-b" data-jb="agnew">＋ ${t("ساخت ایجنت جدید", "New agent")}</button>` : `<div class="jb-it ag-mut">${t("به سقف ایجنت‌های این سطح رسیده‌ای" + (r.tier === "plus" ? "." : "؛ یکی را حذف کن یا Plus بگیر."), "You reached this tier's agent limit" + (r.tier === "plus" ? "." : "; delete one or get Plus."))}</div>`}<div id="jbMsg" class="jb-msg"></div>`;
+    }
+    function jbAgFieldHtml(f, v) {
+      const [k, fa, en, ty, ph] = f, val = esc(v == null ? "" : v), id = "agf_" + k;
+      if (ty === "area") return `<label class="jb-lb">${t(fa, en)}</label><textarea class="jb-f" id="${id}" placeholder="${esc(ph)}">${val}</textarea>`;
+      if (ty === "when") return `<label class="jb-lb">${t(fa, en)}</label><select class="jb-f" id="${id}"><option value="today" ${v !== "tomorrow" ? "selected" : ""}>${t("همان روزِ اجرا", "Same day")}</option><option value="tomorrow" ${v === "tomorrow" ? "selected" : ""}>${t("فردا", "Tomorrow")}</option></select>`;
+      return `<label class="jb-lb">${t(fa, en)}</label><input class="jb-f" id="${id}" type="${ty === "time" ? "time" : "text"}" placeholder="${esc(ph)}" value="${val}">`;
+    }
+    function jbRenderAgDraft(head) {
+      const body = document.getElementById("jbBody"), S = jbState.ag, d = S.draft; if (!body) return;
+      if (!d.tpl) {
+        body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="agcancelnew">${t("← برگشت", "← Back")}</button><b style="display:block;margin-top:10px">${t("یک قالب انتخاب کن یا کار دلخواه بنویس", "Pick a template or write a custom task")}</b>` + Object.keys(AGT_UI).map((k) => { const x = AGT_UI[k]; return `<div class="jb-it"><b>${x.ic} ${t(x.fa, x.en)}</b><div class="ag-mut">${t(x.d, x.de)}</div><button type="button" class="jb-b sec" data-jb="agtpl" data-id="${k}">${t("انتخاب", "Choose")}</button></div>`; }).join("");
+        return;
+      }
+      const x = AGT_UI[d.tpl];
+      if (d.preview) {
+        const p = d.preview, steps = (p.steps || []).map((s) => `<div class="ag-mut">• ${esc(s.t)}${s.city ? " — " + esc(s.city) : ""}${s.query ? " — " + esc(s.query) : ""}${s.name || s.number ? " → " + esc(s.name || s.number) : ""}${s.body ? ": «" + esc(s.body) + "»" : ""}${s.hour != null ? " " + String(s.hour).padStart(2, "0") + ":" + String(s.minute).padStart(2, "0") : ""}${s.if ? " (" + (s.if === "rain" ? t("فقط اگر بارانی بود", "only if rainy") : t("فقط اگر بارانی نبود", "only if dry")) + ")" : ""}</div>`).join("");
+        const perms = (p.needs || []).map((k, i) => `<label class="jb-lb" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-jb="agperm" data-agperm="${esc(k)}"> ${esc((p.permsFa || [])[i] || k)}</label>`).join("");
+        body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="agback2">${t("← ویرایش", "← Edit")}</button>
+          <div class="jb-it"><b>${x.ic} ${esc(p.name)} — ${t("هر روز ساعت", "daily at")} ${esc(p.at)}</b><div class="ag-mut" style="white-space:pre-wrap">${esc(p.task)}</div>${steps}<div class="ag-mut">${t("اولین اجرا: ", "First run: ")}${esc(p.firstText)}</div></div>
+          <div class="jb-it"><b>${t("دسترسی‌هایی که این ایجنت می‌گیرد", "Permissions this agent gets")}</b>${perms || `<div class="ag-mut">${t("دسترسی ویژه‌ای لازم ندارد.", "No special permission needed.")}</div>`}<div class="ag-mut">${t("فقط همین‌ها؛ هر مرحله‌ی بیرون از این فهرست هنگام اجرا رد می‌شود. پیامک و تماس تا " + p.warmRuns + " اجرای موفقِ اول (و بعدش هم اگر خودکارش نکنی) هر بار تأیید تو را می‌خواهند.", "Only these; any step outside this list is refused at run time. SMS and calls ask for your approval for the first " + p.warmRuns + " successful runs (and afterwards too unless you make it automatic).")}</div></div>
+          <button type="button" class="jb-b" data-jb="agcreate" ${(p.needs || []).length ? "disabled" : ""} id="agMake">${t("تأیید دسترسی‌ها و ساخت ایجنت", "Approve and create agent")}</button><div id="jbMsg" class="jb-msg"></div>`;
+        return;
+      }
+      const fields = x.f.map((f) => jbAgFieldHtml(f, d.fields && d.fields[f[0]])).join("");
+      body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="agback1">${t("← قالب‌ها", "← Templates")}</button><div class="jb-it"><b>${x.ic} ${t(x.fa, x.en)}</b><div class="ag-mut">${t(x.d, x.de)}</div>
+        <label class="jb-lb">${t("اسم ایجنت", "Agent name")}</label><input class="jb-f" id="agf_name" maxlength="40" value="${esc(d.name || t(x.fa, x.en))}">
+        ${fields}
+        <label class="jb-lb">${t("ساعت اجرای روزانه (وقت تهران)", "Daily run time (Tehran)")}</label><input class="jb-f" id="agf_at" type="time" value="${esc(d.at || x.at)}">
+        <button type="button" class="jb-b" data-jb="agpreview">${t("پیش‌نمایش", "Preview")}</button></div><div id="jbMsg" class="jb-msg"></div>`;
+    }
+    function jbAgCollect() {
+      const d = jbState.ag.draft, x = AGT_UI[d.tpl], g = (k) => ((document.getElementById("agf_" + k) || {}).value || "").trim(), f = {};
+      x.f.forEach((q) => { f[q[0]] = g(q[0]); });
+      d.fields = f; d.name = g("name"); d.at = g("at");
+      return { template: d.tpl, name: d.name, at: d.at, fields: f, task: d.tpl === "custom" ? f.task : undefined, plan: d.plan };
+    }
+    function jbToolUseBox(L) {
+      const lm = (L && L.limits) || {}, u = lm.toolUse || {};
+      if (!lm.smsDaily) return "";
+      const row = (ic, fa, en, used, cap) => `<span style="white-space:nowrap">${ic} ${t(fa, en)} ${num(Number(used) || 0)}/${num(cap)}</span>`;
+      const cr = lm.searchCredits ? t(" · هر جستجو " + num(lm.searchCredits) + " اعتبار (فقط پلن پولی)", " · each search costs " + num(lm.searchCredits) + " credits (paid plans)") : "";
+      return `<div class="jb-it"><b>${t("سقف امروزِ ابزارها", "Today's tool limits")}</b><div class="ag-mut" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px">${row("💬", "پیامک", "SMS", u.sms, lm.smsDaily)}${row("📞", "تماس", "Calls", u.call, lm.callDaily)}${row("🔎", "جستجو", "Searches", u.search, lm.searchDaily)}${lm.readDaily ? row("📄", "خواندن صفحه", "Page reads", u.read, lm.readDaily) : ""}</div><div class="ag-mut">${t("هر کار حداکثر " + num(lm.searchRun || 1) + " جستجو دارد. هوا، آلارم، تایمر، یادآور، تقویم و محاسبه سقف روزانه ندارند. این سقف‌ها بین ایجنت گوشی و کارهای زمان‌بندی‌شده مشترک است" + cr + ".", "Each task may use up to " + num(lm.searchRun || 1) + " search(es). Weather, alarms, timers, reminders, calendar events and calculations have no daily limit. Limits are shared by the phone agent and scheduled tasks" + cr + ".")}</div></div>`;
+    }
+    function jbAutoBox(L) {
+      return `<label class="jb-lb" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="jbAuto" style="margin-top:3px"${L && L.autoJobs ? " checked" : ""}> <span>${t("اجرای خودکار همه‌ی کارها: پیامک و تماسِ کارهای زمان‌بندی‌شده بدون پرسیدن دوباره اجرا شود (روشن = فقط به مسئولیت خودت؛ خاموش = هر پیامک/تماس اول از تو تأیید می‌گیرد)", "Auto-run all tasks: send scheduled SMS/calls without asking again (on = your responsibility; off = each SMS/call asks you first)")}</span></label>`;
+    }
     function jbRenderJobs() {
+      if (jbState.bgOpen) return jbRenderBg();
       const L = jbState.list || {}, q = L.quota || {}, body = document.getElementById("jbBody"), p = jbState.prop || {};
       const per = q.per === "week" ? t("این هفته", "this week") : t("امروز", "today");
       const rows = (L.jobs || []).map((j) => {
         const st = JB_ST[j.status] || [j.status, j.status, ""], k = JB_KIND[j.kind] || JB_KIND.research;
         return `<div class="jb-it"><b>${esc(j.title || j.task)}<span class="jb-bd ${st[2]}">${t(st[0], st[1])}</span></b><div class="ag-mut">${t(k[0], k[1])} · ${t("زمان", "Time")}: ${esc(j.runAtText)}${j.repeat ? " · " + (j.repeat === "daily" ? t("هر روز", "daily") : t("هر هفته", "weekly")) : ""}${j.publish_mode === "auto" ? " · " + t("انتشار مستقیم", "direct publish") : (j.publish_mode === "ask" ? " · " + t("پیش‌نویس", "draft") : "")}${j.last_error && j.status !== "done" ? "<br>" + esc(j.last_error) : ""}</div>${["scheduled", "running", "device_wait", "claimed"].includes(j.status) ? `<div class="ag-actions">${j.status === "device_wait" || j.status === "claimed" ? `<button type="button" class="jb-b" data-jb="devrun" data-id="${esc(j.id)}">${t("اجرا روی این دستگاه", "Run on this device")}</button>` : ""}${j.status === "scheduled" ? `<button type="button" class="jb-b sec" data-jb="run" data-id="${esc(j.id)}">${t("اجرا همین حالا", "Run now")}</button>` : ""}<button type="button" class="jb-b sec" data-jb="cancel" data-id="${esc(j.id)}">${t("لغو", "Cancel")}</button></div>` : ""}</div>`;
       }).join("") || `<div class="ag-mut" style="margin-top:12px">${t("هنوز کاری ثبت نکرده‌ای.", "No tasks yet.")}</div>`;
-      body.innerHTML = `${jbDevNote(L)}<label class="jb-lb">${t("کار را به زبان خودت بنویس", "Describe the task in your own words")}</label>
+      body.innerHTML = `${jbDevNote(L)}${jbConfirmBox(L)}${jbBgBox()}${jbToolUseBox(L)}${jbAutoBox(L)}<label class="jb-lb">${t("کار را به زبان خودت بنویس", "Describe the task in your own words")}</label>
         <textarea class="jb-f" id="jbText" maxlength="700" placeholder="${esc(t("مثلاً: فردا ساعت ۱۰ شب از چند منبع خبری درباره‌ی … یک مقاله‌ی خلاصه‌ی منبع‌دار آماده کن", "e.g. Tomorrow at 10pm, summarize the news about … into a sourced article"))}"></textarea>
         <button type="button" class="jb-b sec" data-jb="parse">${t("بفهم و فرم را پر کن", "Understand & fill the form")}</button>
-        <label class="jb-lb">${t("کار", "Task")}</label><textarea class="jb-f" id="jbTask" maxlength="800">${esc(p.task || "")}</textarea>
+        ${jbChainBox(p)}<label class="jb-lb">${t("کار", "Task")}</label><textarea class="jb-f" id="jbTask" maxlength="800">${esc(p.task || "")}</textarea>
         <div class="jb-row"><div><label class="jb-lb">${t("تاریخ (به وقت تهران)", "Date (Tehran time)")}</label><input class="jb-f" id="jbDate" dir="ltr" type="date" value="${esc(p.date || "")}"></div><div><label class="jb-lb">${t("ساعت", "Time")}</label><input class="jb-f" id="jbTime" dir="ltr" type="time" value="${esc(p.time || "")}"></div></div>
         <label class="jb-lb">${t("تکرار", "Repeat")}</label><select class="jb-f" id="jbRep"><option value="">${t("فقط یک بار", "Once")}</option><option value="daily"${p.repeat === "daily" ? " selected" : ""}>${t("هر روز (پلن پولی)", "Daily (paid)")}</option><option value="weekly"${p.repeat === "weekly" ? " selected" : ""}>${t("هر هفته (پلن پولی)", "Weekly (paid)")}</option></select>
         <label class="jb-lb">${t("آدرس منبع‌ها (هر خط یک آدرس https؛ اختیاری، تا " + num((L.limits || {}).urls || 3) + " تا)", "Source URLs (one https URL per line, optional, up to " + ((L.limits || {}).urls || 3) + ")")}</label><textarea class="jb-f" id="jbUrls" dir="ltr" style="min-height:56px" placeholder="https://…">${esc((p.urls || []).join("\n"))}</textarea>
@@ -885,6 +1116,14 @@
         <div id="jbMsg" class="jb-msg">${p.needsDevice ? t("این کار به‌نظر نیاز به ورود به پنل/حساب دارد: اگر پنلت API دارد پایین انتخابش کن؛ وگرنه سر ساعت روی دستگاه خودت (افزونه/اپ) اجرا می‌شود.", "This looks like it needs a login: pick a panel API below if you have one; otherwise it runs on your own device.") : ""}</div>
         <div class="ag-mut" style="margin-top:12px">${t("سطح تو: ", "Your plan: ")}<b style="display:inline">${esc(L.tierLabel || "")}</b> · ${t("ثبت کار " + per + ": " + num(q.made || 0) + " از " + num(q.createCap || 0) + " · کار فعال: " + num(q.active || 0) + " از " + num(q.activeCap || 0), "Created " + per + ": " + (q.made || 0) + "/" + (q.createCap || 0) + " · active: " + (q.active || 0) + "/" + (q.activeCap || 0))}${L.nowText ? "<br>" + t("ساعت الان (تهران): ", "Now (Tehran): ") + esc(L.nowText) : ""}</div>
         ${rows}`;
+      const au = document.getElementById("jbAuto");
+      if (au) au.onchange = async () => {
+        const want = au.checked; au.disabled = true;
+        if (want && !confirm(t("با روشن‌کردن این گزینه، پیامک و تماسِ کارهای زمان‌بندی‌شده بدون پرسیدن دوباره اجرا می‌شوند. مطمئنی؟", "With this on, scheduled SMS/calls run without asking again. Are you sure?"))) { au.checked = false; au.disabled = false; return; }
+        try { const r = await plusCall({ mode: "phone-prefs", autoJobs: want }, 12000); if (r && r.ok) { au.checked = !!r.autoJobs; if (jbState.list) jbState.list.autoJobs = !!r.autoJobs; jbMsg(t("ذخیره شد ✅", "Saved ✅"), "ok"); } else { au.checked = !want; jbMsg((r && r.message) || t("ذخیره نشد.", "Not saved."), "bad"); } }
+        catch { au.checked = !want; jbMsg(t("ذخیره نشد.", "Not saved."), "bad"); }
+        au.disabled = false;
+      };
       const sel = document.getElementById("jbApi");
       if (sel) { const sync = () => { const o = sel.options[sel.selectedIndex], h = document.getElementById("jbApiHint"); if (h) h.textContent = o && o.value ? t("مسیرهای مجاز: ", "Allowed paths: ") + (o.getAttribute("data-paths") || "") : ""; }; sel.addEventListener("change", sync); sync(); }
     }
@@ -991,9 +1230,54 @@
         } else if (a === "create") {
           const p = jbState.prop || {}, urls = String((document.getElementById("jbUrls") || {}).value || "").split(/\s+/).map((s) => s.trim()).filter(Boolean), pubMode = (document.getElementById("jbPub") || {}).value || "";
           el.disabled = true;
-          const r = await plusCall({ mode: "plus-job-create", task: (document.getElementById("jbTask") || {}).value, date: (document.getElementById("jbDate") || {}).value, time: (document.getElementById("jbTime") || {}).value, repeat: (document.getElementById("jbRep") || {}).value, urls, apiId: (document.getElementById("jbApi") || {}).value || "", apiPaths: String((document.getElementById("jbApiPaths") || {}).value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean), kind: (document.getElementById("jbApi") || {}).value ? "api_check" : (p.needsDevice ? "needs_login" : p.kind), title: p.title, publish: pubMode !== "", publishMode: pubMode, notifyEmail: !!((document.getElementById("jbMail") || {}).checked) }, 20000); el.disabled = false;
+          const r = await plusCall({ mode: "plus-job-create", task: (document.getElementById("jbTask") || {}).value, date: (document.getElementById("jbDate") || {}).value, time: (document.getElementById("jbTime") || {}).value, repeat: (document.getElementById("jbRep") || {}).value, urls, apiId: (document.getElementById("jbApi") || {}).value || "", apiPaths: String((document.getElementById("jbApiPaths") || {}).value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean), kind: p.kind === "chain" ? "chain" : ((document.getElementById("jbApi") || {}).value ? "api_check" : (p.needsDevice ? "needs_login" : p.kind)), steps: p.kind === "chain" ? p.steps : undefined, title: p.title, publish: pubMode !== "", publishMode: pubMode, notifyEmail: !!((document.getElementById("jbMail") || {}).checked) }, 20000); el.disabled = false;
           if (!r || !r.ok) { jbMsg((r && r.message) || t("ثبت نشد.", "Not saved."), "bad"); return; }
-          jbState.prop = null; await jbTab("jobs"); jbMsg(t("ثبت شد ✅ اجرا: ", "Scheduled ✅ at ") + r.runAtText + (r.note ? " — " + r.note : ""), "ok");
+          if (p.kind === "chain") { jbWake(); jbBgAuto(); } jbState.prop = null; await jbTab("jobs"); jbMsg(t("ثبت شد ✅ اجرا: ", "Scheduled ✅ at ") + r.runAtText + (r.note ? " — " + r.note : ""), "ok");
+        } else if (a === "agbuy") { const sh = document.getElementById("jbSheet"); if (sh) sh.style.display = "none"; openPage();
+        } else if (a === "agnew") { jbState.ag.draft = { tpl: "" }; jbRenderAgents();
+        } else if (a === "agcancelnew") { jbState.ag.draft = null; jbRenderAgents();
+        } else if (a === "agtpl") { jbState.ag.draft = { tpl: id, fields: {}, at: AGT_UI[id].at }; jbRenderAgents();
+        } else if (a === "agback1") { jbState.ag.draft = { tpl: "" }; jbRenderAgents();
+        } else if (a === "agback2") { jbState.ag.draft.preview = null; jbState.ag.draft.plan = null; jbRenderAgents();
+        } else if (a === "agperm") { const all = [...document.querySelectorAll("[data-agperm]")], mk = document.getElementById("agMake"); if (mk) mk.disabled = !all.every((c) => c.checked);
+        } else if (a === "agpreview") {
+          const p = jbAgCollect(); el.disabled = true; jbMsg(t("در حال آماده‌سازی…", "Working…"));
+          const r = await plusCall({ mode: "plus-agent-create", ...p, confirm: false }, 40000); el.disabled = false;
+          if (!r || !r.ok) { if (r && r.needPlan) { jbState.ag.data.needPlan = true; jbState.ag.draft = null; jbRenderAgents(); return; } jbMsg((r && r.message) || t("نشد؛ دوباره امتحان کن.", "Failed; try again."), "bad"); return; }
+          const d = jbState.ag.draft; d.preview = r.preview; d.plan = { kind: r.preview.kind, title: r.preview.title, task: r.preview.task, steps: r.preview.steps, urls: r.preview.urls }; jbRenderAgents();
+        } else if (a === "agcreate") {
+          const perms = [...document.querySelectorAll("[data-agperm]")].filter((c) => c.checked).map((c) => c.getAttribute("data-agperm")), p = jbAgCollect(), kind = jbState.ag.draft.preview && jbState.ag.draft.preview.kind;
+          el.disabled = true; const r = await plusCall({ mode: "plus-agent-create", ...p, confirm: true, perms }, 40000);
+          if (!r || !r.ok) { el.disabled = false; jbMsg((r && r.message) || t("ساخته نشد.", "Could not create."), "bad"); return; }
+          jbState.ag.draft = null; if (kind === "chain") jbWake(); await jbTab("agents"); jbMsg(r.note || t("ایجنت ساخته شد.", "Agent created."), "ok");
+        } else if (a === "agauto") {
+          const r = await plusCall({ mode: "plus-agent-update", id, action: "auto", value: !!el.checked }); await jbTab("agents"); jbMsg((r && (r.note || r.message)) || "", r && r.ok ? "ok" : "bad");
+        } else if (a === "agedit") {
+          const card = el.closest("[data-agid]"), nm = card && card.querySelector("[data-agname]"), at = card && card.querySelector("[data-agat]");
+          const r = await plusCall({ mode: "plus-agent-update", id, action: "edit", name: nm ? nm.value : "", at: at ? at.value : "" }); await jbTab("agents"); jbMsg((r && (r.note || r.message)) || "", r && r.ok ? "ok" : "bad");
+        } else if (a === "agpause" || a === "agresume") {
+          const r = await plusCall({ mode: "plus-agent-update", id, action: a === "agpause" ? "pause" : "resume" });
+          if (r && r.needPlan) { jbState.ag.data.needPlan = true; jbRenderAgents(); return; }
+          if (a === "agresume" && r && r.ok) jbWake(); await jbTab("agents"); jbMsg((r && (r.note || r.message)) || "", r && r.ok ? "ok" : "bad");
+        } else if (a === "agdel") {
+          if (el.getAttribute("data-sure") !== "1") { el.setAttribute("data-sure", "1"); el.textContent = t("مطمئنی؟ دوباره بزن", "Sure? Tap again"); return; }
+          const r = await plusCall({ mode: "plus-agent-delete", id }); await jbTab("agents"); jbMsg(r && r.ok ? t("حذف شد.", "Deleted.") : ((r && r.message) || ""), r && r.ok ? "ok" : "bad");
+        } else if (a === "agrun") {
+          const r = await plusCall({ mode: "plus-job-run-now", id }); jbMsg((r && (r.note || r.message)) || (r && r.ok ? t("در صف اجرا قرار گرفت؛ تا چند دقیقه‌ی دیگر نتیجه می‌آید.", "Queued; the result arrives in a few minutes.") : ""), r && r.ok ? "ok" : "bad"); if (r && r.ok) jbWake();
+        } else if (a === "bgopen") { jbState.bgOpen = true; jbRenderJobs();
+        } else if (a === "bgback") { jbState.bgOpen = false; jbRenderJobs();
+        } else if (a === "bgset") {
+          const st = el.getAttribute("data-step") || "app", n = jbBgNative();
+          if (st === "refresh") { jbRenderBg(); return; }
+          if (st === "reset") { try { n && n.bgResetGap && n.bgResetGap(); } catch { } jbRenderBg(); return; }
+          let r = null; try { r = JSON.parse(n.bgOpen(st) || "{}"); } catch { }
+          if (!r || !r.ok) jbMsg(t("نتوانستم تنظیمات را باز کنم؛ دستی از تنظیمات گوشی برو.", "Could not open settings; open them manually."), "bad");
+          else if (r.fallback) jbMsg(t("صفحه‌ی اختصاصی این برند پیدا نشد؛ صفحه‌ی عمومی باز شد. مسیر دستیِ بالا را دنبال کن.", "The brand-specific screen was not found; a generic one opened. Follow the manual path above."), "");
+        } else if (a === "jconf") {
+          el.disabled = true;
+          const r = await plusCall({ mode: "plus-job-confirm", id, yes: el.getAttribute("data-yes") === "1" }, 15000);
+          if (r && r.ok && el.getAttribute("data-yes") === "1") jbWake();
+          await jbTab("jobs"); jbMsg((r && (r.note || r.message)) || "", r && r.ok ? "ok" : "bad");
         } else if (a === "cancel") { const r = await plusCall({ mode: "plus-job-cancel", id }); await jbTab("jobs"); if (!r || !r.ok) jbMsg((r && r.message) || "", "bad"); }
         else if (a === "run") { const r = await plusCall({ mode: "plus-job-run-now", id }); jbMsg((r && (r.note || r.message)) || "", r && r.ok ? "ok" : "bad"); }
         else if (a === "open") { const r = await plusCall({ mode: "plus-job-result", id }); if (r && r.ok) { jbState.view = r.result; jbRenderRes(); const rr = (jbState.list.results || []).find((x) => x.id === id); if (rr && !rr.is_read) { rr.is_read = 1; jbState.list.unread = Math.max(0, (jbState.list.unread || 1) - 1); jbSetTabs(); } } }
