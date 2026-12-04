@@ -111,7 +111,7 @@
     try { Object.assign(state, JSON.parse(localStorage.getItem("SUV_PLUS_STATE") || "{}")); } catch {}
     const isPlus = () => !!state.plus && Number(state.expiresAt) > Date.now();
     /* فیلدهایی که مخصوص «همین کاربر» هستن؛ با خروج/تعویض حساب باید پاک بشن تا وضعیتِ حسابِ قبلی نمایش داده نشه */
-    const USER_FIELDS = { plus: false, expiresAt: 0, planKey: "", planName: "", creditState: "ok", used: {}, refundable: false, refCode: "", refCount: 0, premiumImageLeft: 0, premiumEditLeft: 0, premiumImageUsed: 0, packUntil: 0, packMode: false, creditToman: 0, walletActive: false, daysLeft: 0, signedIn: false, usageUnavailable: false, cardOrder: null, card: null, taste: null };
+    const USER_FIELDS = { plus: false, expiresAt: 0, planKey: "", planName: "", creditState: "ok", used: {}, refundable: false, refCode: "", refCount: 0, premiumImageLeft: 0, premiumEditLeft: 0, premiumImageUsed: 0, packUntil: 0, packMode: false, creditToman: 0, walletActive: false, daysLeft: 0, signedIn: false, usageUnavailable: false, cardOrder: null, card: null, taste: null, levels: null };
     const clearUserState = () => Object.assign(state, USER_FIELDS);
     const tokTag = () => findToken().slice(-12);
     if (!findToken() || state.tokTag !== tokTag()) clearUserState(); // نشست عوض شده/وجود نداره: وضعیتِ ذخیره‌شده معتبر نیست
@@ -157,7 +157,7 @@
           clearUserState(); // اول فیلدهای کاربر پاک می‌شن، بعد فقط چیزی که سرور گفته میاد (جلوی ماندنِ دیتای کهنه)
           state = { ...state, ...s, tokTag: tokTag() };
           localStorage.setItem("SUV_PLUS_STATE", JSON.stringify(state));
-          renderBox(); watchSidebarUsage(); syncSidebarUsage(); renderPill(); renderOrderBanner(); renderInviteSettings(); renderBotLink(false); try { renderTaste(); } catch {}
+          renderBox(); watchSidebarUsage(); syncSidebarUsage(); renderPill(); renderOrderBanner(); renderInviteSettings(); renderBotLink(false); try { renderTaste(); } catch {} try { renderLv(); } catch {}
           if (cardEl && cardEl.isConnected) renderCardSheet();
           if (prevWait && !state.cardOrder && isPlus() && (!wasPlus || Number(state.expiresAt) > prevExp)) toast(t("✨ پرداختت تأیید شد و پلنت فعال شد!", "✨ Your payment was confirmed and your plan is active!"), 6000);
         }
@@ -2049,6 +2049,113 @@ function packCard(K) {
       setTimeout(renderTaste, 1200); setInterval(renderTaste, 15000);
     } catch {}
 
+    /* ---------- انتخابگر سطح مدل: Suvreno Nova / Nova Reason / Nova Max ----------
+       سرور (plus-status ← levels) تعیین می‌کند هر سطح برای این کاربر باز/قفل/تست رایگان/سقف‌پر/اعتبار‌ناکافی است؛ کلاینت فقط نشان می‌دهد.
+       انتخاب فقط در همین نشست می‌ماند (پیش‌فرض Nova). هر ناکامی سمت سرور بی‌خطا با Nova جواب می‌دهد و پیام روشن نشان داده می‌شود. */
+    let lvSel = "nova";
+    const LV_NAMES = { nova: "Suvreno Nova", reason: "Suvreno Nova Reason", max: "Suvreno Nova Max" };
+    const LV_SHORT = { nova: "Nova", reason: "Reason", max: "Max" };
+    const lvData = () => (state.levels && typeof state.levels === "object" && Array.isArray(state.levels.items)) ? state.levels : null;
+    const lvItem = (id) => { const d = lvData(); return d ? (d.items.find((x) => x.id === id) || null) : null; };
+    const lvAvail = () => !!(findToken() && lvData() && lvData().ready !== false);
+    const lvTrialLeft = () => { const it = lvItem("reason"); return it && it.state === "trial" && it.trial ? Math.max(0, Number(it.trial.left) || 0) : 0; };
+    function lvDesc(id) {
+      return id === "nova" ? t("سریع و روزمره", "Fast and everyday")
+        : id === "reason" ? t("فکر کردن برای ریاضی، منطق و کد", "Thinks it through: math, logic, code")
+        : t("قوی‌ترین؛ برای کارهای سخت (محدودتر)", "Strongest; for hard tasks (more limited)");
+    }
+    function lvMeta(it) {
+      if (!it || it.id === "nova") return { txt: "", dim: false };
+      const s = it.state, est = it.est ? t("حدود " + num(it.est) + " اعتبار", "~" + it.est + " credits") : "";
+      if (s === "open") return { txt: est, dim: false };
+      if (s === "trial") return { txt: t("تست رایگان: " + num(it.trial.left) + " از " + num(it.trial.max) + " این هفته", "Free trial: " + it.trial.left + " of " + it.trial.max + " this week"), dim: false };
+      if (s === "cap") return { txt: t("سقف امروزِ این مدل پر شد", "Today's limit for this model is reached"), dim: true };
+      if (s === "low") return { txt: t("اعتبار کافی نیست (" + est + ")", "Not enough credit (" + est + ")"), dim: true };
+      if (s === "off") return { txt: t("موقتاً در دسترس نیست", "Temporarily unavailable"), dim: true };
+      if (s === "login") return { txt: t("🔒 اول وارد شو", "🔒 Sign in first"), dim: true };
+      return { txt: it.trial ? t("🔒 تستِ این هفته‌ات تموم شد؛ با پلن باز می‌شه", "🔒 This week's trial is used up; unlock with a plan") : t("🔒 با پلن باز می‌شه", "🔒 Unlocks with a plan"), dim: true };
+    }
+    function renderLv() {
+      try {
+        let b = document.getElementById("lvBtn");
+        if (!lvAvail()) { if (b) b.remove(); lvSel = "nova"; return; }
+        const cur = lvItem(lvSel);
+        if (lvSel !== "nova" && !(cur && (cur.state === "open" || cur.state === "trial"))) lvSel = "nova";
+        if (!b) {
+          const plus = document.getElementById("composerPlusBtn"); if (!plus || !plus.parentNode) return;
+          b = document.createElement("button"); b.id = "lvBtn"; b.type = "button"; b.className = "round-action lv-btn";
+          b.innerHTML = '<span class="lv-ic">🧠</span><span class="lv-n"></span>';
+          plus.after(b); b.addEventListener("click", lvSheet);
+        }
+        b.querySelector(".lv-n").textContent = LV_SHORT[lvSel];
+        b.classList.toggle("on", lvSel !== "nova");
+        b.title = t("مدل پاسخ‌دهی: ", "Answer model: ") + LV_NAMES[lvSel];
+      } catch {}
+    }
+    function lvSheet() {
+      try {
+        const old = document.getElementById("lvSheet"); if (old) { old.remove(); return; }
+        const d = lvData(); if (!d) return;
+        const s = document.createElement("div"); s.id = "lvSheet"; s.className = "lv-sheet"; s.dir = isEn() ? "ltr" : "rtl";
+        let h = '<div class="lv-h">' + t("مدل پاسخ‌دهی", "Answer model") + "</div>";
+        for (const it of d.items) {
+          const m = lvMeta(it);
+          h += '<button type="button" class="lv-row' + (it.id === lvSel ? " sel" : "") + (m.dim ? " dim" : "") + '" data-id="' + it.id + '"><span class="lv-t"><b>' + LV_NAMES[it.id] + "</b><small>" + lvDesc(it.id) + "</small></span>" + (m.txt ? '<span class="lv-m">' + m.txt + "</span>" : "") + "</button>";
+        }
+        h += '<div class="lv-f">' + t("مدل‌های بالاتر قبل از جواب فکر می‌کنند و کندترند. هزینهٔ واقعیِ هر پیام بعد از جواب از اعتبارت کم می‌شود. اگر اعتبار یا سقف کافی نباشد، جواب با Nova داده می‌شود.", "Higher models think before answering and are slower. The real cost of each message is deducted after the reply. If credit or the limit isn't enough, Nova answers instead.") + '</div><button type="button" class="lv-x" data-id="x">' + t("بستن", "Close") + "</button>";
+        s.innerHTML = h; document.body.appendChild(s);
+        s.addEventListener("click", (e) => {
+          const bt = e.target && e.target.closest ? e.target.closest("[data-id]") : null; if (!bt) return;
+          const id = bt.getAttribute("data-id");
+          if (id === "x") { s.remove(); return; }
+          const it = lvItem(id); if (!it) return;
+          if (id === "nova" || it.state === "open" || it.state === "trial") {
+            lvSel = id; s.remove(); renderLv();
+            if (id !== "nova") toast(t("🧠 " + LV_NAMES[id] + " برای پیام‌های بعدی روشنه.", "🧠 " + LV_NAMES[id] + " is on for your next messages."), 3200);
+            return;
+          }
+          if (it.state === "locked" || it.state === "login") { s.remove(); openPage(); return; }
+          toast(lvMeta(it).txt, 3500);
+        });
+      } catch {}
+    }
+    function lvThink() { toast(t("🧠 دارم فکر می‌کنم… جواب این مدل ممکنه تا نیم دقیقه طول بکشه.", "🧠 Thinking… this model can take up to half a minute."), 6000); }
+    function lvApplyTrial(tr) {
+      try {
+        const d = lvData(); if (!d || !tr || typeof tr !== "object") return;
+        const it = d.items.find((x) => x.id === "reason"); if (!it) return;
+        it.trial = { ...(it.trial || {}), ...tr };
+        if (!isPlus()) it.state = (Number(it.trial.left) > 0 && it.trial.enabled !== false) ? "trial" : "locked";
+        localStorage.setItem("SUV_PLUS_STATE", JSON.stringify(state)); renderLv();
+      } catch {}
+    }
+    function lvNotice(j) {
+      try {
+        if (!j || !j.levelFallback) return;
+        const m = {
+          wallet: t("اعتبارت برای این مدل کافی نبود؛ جواب با Nova داده شد و چیزی از اعتبارت برای مدل بالاتر کم نشد.", "Not enough credit for this model; Nova answered and nothing was charged for the higher model."),
+          cap: t("سقف امروزِ این مدل پر شد؛ جواب با Nova داده شد.", "Today's limit for this model is reached; Nova answered."),
+          locked: t("این مدل برای پلنِ تو باز نیست؛ جواب با Nova داده شد.", "This model isn't included in your plan; Nova answered."),
+          error: t("این مدل الان جواب نداد؛ جواب با Nova داده شد و چیزی کم نشد.", "This model didn't respond; Nova answered and nothing was charged."),
+          off: t("این مدل موقتاً در دسترس نیست؛ جواب با Nova داده شد.", "This model is temporarily unavailable; Nova answered."),
+          vision: t("این مدل فعلاً عکس نمی‌خونه؛ جواب با Nova داده شد.", "This model can't read images yet; Nova answered.")
+        }[j.levelFallback];
+        if (m) toast(m, 6000);
+      } catch {}
+    }
+    try {
+      const st = document.createElement("style");
+      st.textContent = ".lv-btn{position:relative;font-size:calc(19px * var(--fs,1));flex:0 0 50px}.lv-btn .lv-n{position:absolute;bottom:2px;left:0;right:0;font-size:8.5px;line-height:1;text-align:center;opacity:.85}.lv-btn.on{background:linear-gradient(135deg,rgba(var(--ac1-rgb),.30),rgba(var(--ac3-rgb),.34),rgba(var(--ac2-rgb),.26));border-color:rgba(var(--ac3-rgb),.65)}" +
+        ".lv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:99998;padding:14px 14px 18px;background:#0d1730!important;color:#fff!important;border-top:1px solid rgba(var(--ac3-rgb),.5);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);max-height:82vh;overflow-y:auto;font-family:inherit}" +
+        ".lv-sheet .lv-h{font-weight:700;font-size:calc(15px * var(--fs,1));text-align:center;margin-bottom:10px}" +
+        ".lv-sheet .lv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 8px;padding:11px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff!important;font-family:inherit;text-align:start;cursor:pointer}" +
+        ".lv-sheet .lv-row.sel{border-color:rgba(var(--ac3-rgb),.8);background:linear-gradient(135deg,rgba(var(--ac1-rgb),.24),rgba(var(--ac3-rgb),.24))}.lv-sheet .lv-row.dim{opacity:.55}" +
+        ".lv-sheet .lv-t{display:flex;flex-direction:column;gap:2px}.lv-sheet .lv-t b{font-size:calc(14px * var(--fs,1))}.lv-sheet .lv-t small{font-size:calc(11.5px * var(--fs,1));opacity:.75}.lv-sheet .lv-m{font-size:calc(11.5px * var(--fs,1));opacity:.9;text-align:end;max-width:46%}" +
+        ".lv-sheet .lv-f{font-size:calc(11px * var(--fs,1));opacity:.65;line-height:1.7;margin:4px 2px 10px;text-align:center}.lv-sheet .lv-x{display:block;width:100%;border:0;border-radius:12px;padding:11px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);cursor:pointer;font-family:inherit}";
+      document.head.appendChild(st);
+      setTimeout(renderLv, 1300); setInterval(renderLv, 15000);
+    } catch {}
+
     /* ---------- رهگیر fetch: مسیریابی هوشمند، بدون دست‌زدن به script.js ---------- */
     const ROUTED = new Set(["chat", "search", "image", "generate-image", "file-analysis", "multi-attach"]);
     // فقط «مسیریابیِ عمدی» به Worker اصلی: اشتراک ندارد/وارد نشده، یا خودِ Plus گفته این درخواست (Vision، لینک، اعتبار تموم) مالِ Worker اصلی است.
@@ -2127,8 +2234,22 @@ function packCard(K) {
           }
         }
         const sendMain = (b) => origFetch(input, { ...init, body: JSON.stringify(b) });
+        /* تست رایگان Reason (کاربر واردشدهٔ بدون اشتراک): هر ناکامی بی‌صدا به مسیر عادی می‌رود و چیزی کم نمی‌شود */
+        if (!res && !isPlus() && lvSel === "reason" && mode === "chat" && lvTrialLeft() > 0 && !out.imageData && !out.image && out.generateImage !== true && out.webSearch !== true && out.voiceMode !== true) {
+          try {
+            lvThink();
+            const pr = await origFetch(PLUS_URL, { ...init, body: JSON.stringify({ ...out, level: "reason", rtrial: true }) });
+            let j = null; try { j = await pr.clone().json(); } catch {}
+            if (pr.ok && j && j.ok === true && j.level === "reason") {
+              res = pr; lvApplyTrial(j.trial); queueTag(j.engineLabel, j.engineTier);
+              if (lvTrialLeft() <= 0) setTimeout(() => tasteSheet(t("این آخرین تست رایگانِ مدل Reason در این هفته بود. برای استفادهٔ بدون محدودیتِ هفتگی، پلن‌ها و بسته‌های اعتبار رو ببین.", "That was your last free Reason trial this week. See plans and credit packs for use without the weekly limit."), true), 2500);
+            } else if (j && (j.error === "REASON_TRIAL_LIMIT" || j.error === "REASON_TRIAL_BUSY")) { lvApplyTrial(j.trial); if (j.message) toast(j.message, 5000); }
+            else if (j && j.ok === false && (j.error === "MESSAGE_TOO_LONG" || j.error === "LEVEL_BUSY")) { res = pr; }
+            else if (j && j.error === "PLUS_PASSTHROUGH") { refreshStatus(); }
+          } catch (e) { if (e && e.name === "AbortError") throw e; }
+        }
         /* «چشیدن»: فقط اگر کاربر دستی روشنش کرده؛ هر ناکامی (سهمیه/خطا/پشتیبانی‌نشدن) بی‌صدا به مسیر عادیِ رایگان می‌رود و چیزی کم نمی‌شود */
-        if (!isPlus() && tasteOn && mode === "chat" && tasteLeft() > 0 && !out.imageData && !out.image && out.generateImage !== true) {
+        if (!res && !isPlus() && tasteOn && mode === "chat" && tasteLeft() > 0 && !out.imageData && !out.image && out.generateImage !== true) {
           tasteOn = false; renderTaste();
           try {
             const pr = await origFetch(PLUS_URL, { ...init, body: JSON.stringify({ ...out, taste: true }) });
@@ -2141,13 +2262,14 @@ function packCard(K) {
             else if (j && j.error === "PLUS_PASSTHROUGH") { refreshStatus(); }
           } catch (e) { if (e && e.name === "AbortError") throw e; }
         }
+        if (isPlus() && lvSel !== "nova" && (mode === "chat" || mode === "search") && !out.imageData && !out.image && out.generateImage !== true) { out.level = lvSel; lvThink(); }
         if (!res && isPlus() && ROUTED.has(mode)) {
           try {
             const pr = await origFetch(PLUS_URL, { ...init, body: JSON.stringify(out) });
             let j = null; try { j = await pr.clone().json(); } catch {}
             if (pr.ok && j && j.ok === false && j.error === "PLUS_INTERNAL") plusFailed = plusDownResponse("PLUS_INTERNAL", j.message); // خطای داخلیِ Plus (fail-closed)
             else if (!pr.ok || !j) plusFailed = plusDownResponse("HTTP_" + pr.status);                                                         // خرابیِ پلتفرم/پاسخ نامعتبر
-            else if (!(j.ok === false && FALLBACK.has(j.error))) { res = pr; searchNotice(j); if (j.ok === true && j.engineLabel) queueTag(j.engineLabel, j.engineTier); if (j.ok === false && PLUS_LIMITS.has(j.error) && j.message) toast(j.message, 5500); softRefresh(); }
+            else if (!(j.ok === false && FALLBACK.has(j.error))) { res = pr; searchNotice(j); lvNotice(j); if (j.ok === true && j.engineLabel) queueTag(j.engineLabel, j.engineTier); if (j.ok === false && PLUS_LIMITS.has(j.error) && j.message) toast(j.message, 5500); softRefresh(); }
             else if (j.error === "PLUS_PASSTHROUGH" && j.reason === "credit") creditNotice();
             else if (j.error === "NOT_PLUS" || j.error === "NOT_AUTHENTICATED") refreshStatus(); // وضعیتِ ذخیره‌شده کهنه بود (اشتراک تموم شده/نشست عوض شده)
           } catch (e) { if (e && e.name === "AbortError") throw e; plusFailed = plusDownResponse("NETWORK"); }
