@@ -871,7 +871,7 @@
         sh = document.createElement("div"); sh.id = "jbSheet"; sh.className = "ag-ov"; sh.style.display = "none";
         sh.innerHTML = `<div class="ag-box" dir="${isEn() ? "ltr" : "rtl"}"><button type="button" class="ag-x" aria-label="close">×</button><h3>⏰ ${t("کارهای زمان‌بندی‌شده", "Scheduled tasks")}</h3>
           <div class="pp-mut">${t("یک کار با زمان مشخص بده (مثلاً «امشب ساعت ۱۰ از این منابع یک گزارش بساز»). Suvreno سر وقت خودش انجام می‌دهد و نتیجه را اینجا می‌گذارد؛ لازم نیست آنلاین باشی. نتیجه به اپ، چت و (اگر ایمیلت تأیید شده باشد) ایمیلت می‌رسد. اگر سایت وردپرسی‌ات را در تب «سایت من» وصل کنی، می‌توانی انتخاب کنی مستقیم منتشر شود یا اول خودت ببینی. اگر پنل‌ات API دارد، در تب «API پنل‌ها» فقط‌خواندنی وصلش کن تا سر ساعت (حتی وقتی دستگاهت خاموش است) چک شود.", "Give a task with a time. Suvreno runs it on schedule and leaves the result here; you don't need to be online. Results go to the app, chat and (if your email is verified) email. Connect your WordPress site in the My site tab to publish directly or review first. To check a panel that has an API, connect it (read-only) in the Panel APIs tab.")}</div>
-          <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="agents">${t("ایجنت‌ها", "Agents")}</button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
+          <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="agents">${t("ایجنت‌ها", "Agents")}</button><button type="button" data-tab="files">${t("فایل‌ها", "Files")}</button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
           <div id="jbBody"></div></div>`;
         sh.addEventListener("click", (e) => {
           if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) { sh.style.display = "none"; return; }
@@ -894,6 +894,7 @@
         if (tab === "api") { const r = await plusCall({ mode: "plus-api-list" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.apiList = r; jbRenderApi(r); return; }
         if (tab === "site") { const r = await plusCall({ mode: "plus-site-get" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.siteType = ""; jbRenderSite(r); return; }
         if (tab === "agents") { const r = await plusCall({ mode: "plus-agent-list" }); if (!r || !r.ok) throw new Error(r && r.message); const old = jbState.ag || {}; jbState.ag = { data: r, draft: old.draft || null }; jbRenderAgents(); return; }
+        if (tab === "files") { const r = await plusCall({ mode: "plus-doc-list" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.docs = r; jbRenderDocs(); return; }
         if (tab === "me") { const r = await plusCall({ mode: "plus-profile-get" }); if (!r || !r.ok) throw new Error(r && r.message); jbRenderMe(r.profile || {}); return; }
         const r = await plusCall({ mode: "plus-job-list" }); if (!r || !r.ok) throw new Error(r && r.message);
         jbState.list = r; jbSetTabs();
@@ -1017,6 +1018,17 @@
       custom: { ic: "✨", fa: "کار دلخواه", en: "Custom task", d: "کار را خودت بنویس؛ Suvreno آن را به مرحله‌ها می‌شکند و پیش از ساخت نشانت می‌دهد.", de: "Describe the task; Suvreno splits it into steps and shows them before creating.", at: "08:00", f: [["task", "کار روزانه چیست؟", "What should it do every day?", "area", "هر روز آب‌وهوای تهران را چک کن؛ اگر بارانی بود به مامان پیام بده دیرتر می‌آیم"]], perms: "" },
     };
     function jbAgChip(txt) { return `<span class="jb-bd">${esc(txt)}</span>`; }
+    function jbRenderDocs() {
+      const body = document.getElementById("jbBody"), r = jbState.docs; if (!body || !r) return;
+      const fmt = (ms) => { try { return new Date(ms).toLocaleString(isEn() ? "en" : "fa-IR", { dateStyle: "short", timeStyle: "short" }); } catch { return ""; } };
+      const head = `<div class="pp-mut">${t("یادداشت‌ها و فایل‌هایی که ایجنت برایت ساخته. ظرفیت این سطح: ", "Notes and files your agent made. Capacity: ")}${(r.docs || []).length} / ${r.max} · ${t("ساخت در روز: ", "per day: ")}${r.daily}</div>`;
+      const cards = (r.docs || []).map((d) => `<div class="jb-it" data-docid="${esc(d.id)}"><b>${d.kind === "note" ? "📝" : "📄"} ${esc(d.name)}</b><div class="ag-mut">${esc(fmt(d.created_at))} · ${esc(String(d.size))} ${t("نویسه", "chars")}</div><div class="ag-mut" style="white-space:pre-wrap">${esc(d.preview || "")}${d.size > 140 ? "…" : ""}</div><div class="jb-row"><button type="button" class="jb-b sec" data-jb="docview" data-id="${esc(d.id)}">${t("نمایش", "View")}</button><button type="button" class="jb-b sec" data-jb="docdl" data-id="${esc(d.id)}">${t("دانلود", "Download")}</button><button type="button" class="jb-b sec" data-jb="docdel" data-id="${esc(d.id)}">${t("حذف", "Delete")}</button></div></div>`).join("");
+      body.innerHTML = `${head}<div id="jbMsg" class="jb-msg"></div>${cards || `<div class="jb-it"><div class="ag-mut">${t("هنوز چیزی نیست. به ایجنت بگو مثلاً «نتیجه را در یک فایل CSV بریز» یا «این را یادداشت کن».", "Nothing yet. Ask the agent e.g. \"put the result in a CSV file\" or \"note this down\".")}</div></div>`}`;
+    }
+    function jbSaveBlob(name, mime, text) {
+      const bom = /csv/.test(mime) ? "\ufeff" : "", url = URL.createObjectURL(new Blob([bom + text], { type: mime + ";charset=utf-8" })), a = document.createElement("a");
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    }
     function jbRenderAgents() {
       const body = document.getElementById("jbBody"); if (!body) return;
       const S = jbState.ag || (jbState.ag = {}), r = S.data; if (!r) return;
@@ -1259,6 +1271,14 @@
           const r = await plusCall({ mode: "plus-agent-update", id, action: a === "agpause" ? "pause" : "resume" });
           if (r && r.needPlan) { jbState.ag.data.needPlan = true; jbRenderAgents(); return; }
           if (a === "agresume" && r && r.ok) jbWake(); await jbTab("agents"); jbMsg((r && (r.note || r.message)) || "", r && r.ok ? "ok" : "bad");
+        } else if (a === "docview" || a === "docdl") {
+          const r = await plusCall({ mode: "plus-doc-get", id }); if (!r || !r.ok) { jbMsg((r && r.message) || "", "bad"); return; }
+          if (a === "docdl") { jbSaveBlob(r.doc.name, r.doc.mime || "text/plain", r.doc.body); return; }
+          const card = el.closest("[data-docid]"); let pre = card && card.querySelector("pre"); if (pre) { pre.remove(); return; }
+          pre = document.createElement("pre"); pre.style.cssText = "white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;font-size:12.5px;margin-top:8px"; pre.textContent = r.doc.body; card && card.appendChild(pre);
+        } else if (a === "docdel") {
+          if (el.getAttribute("data-sure") !== "1") { el.setAttribute("data-sure", "1"); el.textContent = t("مطمئنی؟ دوباره بزن", "Sure? Tap again"); return; }
+          const r = await plusCall({ mode: "plus-doc-delete", id }); await jbTab("files"); jbMsg(r && r.ok ? t("حذف شد.", "Deleted.") : ((r && r.message) || ""), r && r.ok ? "ok" : "bad");
         } else if (a === "agdel") {
           if (el.getAttribute("data-sure") !== "1") { el.setAttribute("data-sure", "1"); el.textContent = t("مطمئنی؟ دوباره بزن", "Sure? Tap again"); return; }
           const r = await plusCall({ mode: "plus-agent-delete", id }); await jbTab("agents"); jbMsg(r && r.ok ? t("حذف شد.", "Deleted.") : ((r && r.message) || ""), r && r.ok ? "ok" : "bad");
