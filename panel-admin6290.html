@@ -2,6 +2,10 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<!-- امنیت (CSP): فقط همین اسکریپتِ پنل اجرا می‌شود و فقط به دو Worker و ntfy.sh وصل می‌شود.
+     اگر حتی یک نویسه‌ی داخل تگ script عوض شود، مقدار sha256 پایین باید دوباره حساب شود وگرنه پنل کار نمی‌کند. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F6thi03CB91x27DQ90u38bUinWN8u5GtgBRachFhPy4='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://suvreno.sydabolfazlmohsenpour.workers.dev https://suvreno-plus.sydabolfazlmohsenpour.workers.dev https://ntfy.sh; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Suvreno — Admin</title>
@@ -552,6 +556,7 @@ tbody tr:last-child td{border-bottom:0}
     <div class="stats">
       <div class="stat-card"><b id="startBuyers">-</b><span>خریدار Start</span></div>
       <div class="stat-card"><b id="plusBuyers">-</b><span>خریدار Plus</span></div>
+      <div class="stat-card"><b id="moonBuyers">-</b><span>خریدار Plus Moon</span></div>
       <div class="stat-card"><b id="activeNow">-</b><span>اشتراک فعال فعلی</span></div>
       <div class="stat-card"><b id="packBuyers">-</b><span>خریدار اعتبار جداگانه</span></div>
       <div class="stat-card"><b id="packActive">-</b><span>اعتبار جداگانه‌ی فعال فعلی</span></div>
@@ -652,7 +657,7 @@ tbody tr:last-child td{border-bottom:0}
         <label>متن بنر برای کاربر<input id="dsBanner" maxlength="120" placeholder="🌙 تخفیف شب یلدا"></label>
         <label>صاحب کد (همکار)<input id="dsOwner" maxlength="60"></label>
       </div>
-      <div class="sx-row"><label><input type="checkbox" id="dsP7" checked> Start</label><label><input type="checkbox" id="dsP14" checked> Plus</label><label><input type="checkbox" id="dsAuto" checked> خودکار برای همه (فقط مناسبتی/خرید اول)</label><label><input type="checkbox" id="dsActive" checked> فعال</label></div>
+      <div class="sx-row"><label><input type="checkbox" id="dsP7" checked> Start</label><label><input type="checkbox" id="dsP14" checked> Plus</label><label><input type="checkbox" id="dsP30"> Plus Moon</label><label><input type="checkbox" id="dsAuto" checked> خودکار برای همه (فقط مناسبتی/خرید اول)</label><label><input type="checkbox" id="dsActive" checked> فعال</label></div>
       <div class="sx-note" id="dsFloorNote"></div>
       <div class="sx-row"><button type="button" class="tk-mini" id="dsSave">💾 ذخیره</button><button type="button" class="tk-mini" id="dsReset">پاک کردن فرم</button></div>
     </div>
@@ -780,9 +785,12 @@ tbody tr:last-child td{border-bottom:0}
 <div id="toasts" aria-live="polite"></div>
 <script>
 "use strict";
+/* پنل هرگز داخل قاب (iframe) صفحه‌ی دیگری باز نشود */
+if (window.top !== window.self) { document.documentElement.textContent = ""; throw new Error("framed"); }
 const WORKER_URL = "https://suvreno.sydabolfazlmohsenpour.workers.dev/";
 const PLUS_URL = "https://suvreno-plus.sydabolfazlmohsenpour.workers.dev/";
-const KEY_STORAGE = "SUVRENO_ADMIN_KEY";
+const KEY_STORAGE = "SUVRENO_ADMIN_TOK";
+try { sessionStorage.removeItem("SUVRENO_ADMIN_KEY"); } catch {}
 const $ = id => document.getElementById(id);
 const DAY = 86400000, TZ = 12600000; // تهران = UTC+3:30 (بدون ساعت تابستانی)
 
@@ -853,8 +861,8 @@ function fmtAgo(ts) {
   return faNum(Math.floor(d / 365)) + " سال پیش";
 }
 const isPackKey = p => /^c\d+$/.test(String(p || ""));
-const planName = p => p === "p7" ? "Start" : isPackKey(p) ? "اعتبار " + faNum(Number(String(p).slice(1)) * 1000) : "Plus";
-const planBadge = p => p === "p7" ? '<span class="badge badge-start">Start</span>' : isPackKey(p) ? '<span class="badge badge-refund" style="background:rgba(80,200,160,.18);color:#6fe0b8;border-color:rgba(80,200,160,.45)">' + planName(p) + '</span>' : '<span class="badge badge-plus">Plus</span>';
+const planName = p => p === "p7" ? "Start" : p === "p30" ? "Plus Moon" : isPackKey(p) ? "اعتبار " + faNum(Number(String(p).slice(1)) * 1000) : "Plus";
+const planBadge = p => p === "p7" ? '<span class="badge badge-start">Start</span>' : isPackKey(p) ? '<span class="badge badge-refund" style="background:rgba(80,200,160,.18);color:#6fe0b8;border-color:rgba(80,200,160,.45)">' + planName(p) + '</span>' : (p === "p30" ? '<span class="badge badge-plus">Plus Moon</span>' : '<span class="badge badge-plus">Plus</span>');
 const dayKey = ms => Math.floor((ms + TZ) / DAY);
 const toISO = ts => { const ms = toMs(ts); return ms ? new Date(ms).toISOString() : ""; };
 const nowTime = () => { try { return new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
@@ -885,6 +893,10 @@ async function api(url, body, timeout) {
     let data = null;
     try { data = await res.json(); } catch {}
     if (!data || typeof data !== "object") return { ok: false, server: true, message: "پاسخ نامعتبر از سرور (کد " + res.status + ")" };
+    if (!data.ok && body && body.mode !== "admin-login" && body.mode !== "admin-refresh" && (data.error === "TOKEN_EXPIRED" || data.error === "BAD_TOKEN" || (data.error === "UNAUTHORIZED" && String(body.adminKey || "").startsWith("svt1.")))) {
+      const ps = document.getElementById("panelScreen");
+      if (ps && ps.style.display !== "none" && typeof lockPanel === "function") lockPanel("نشست پنل تمام شد؛ دوباره کلید را وارد کن.");
+    }
     return data;
   } catch { return { ok: false, network: true, message: "اتصال به سرور برقرار نشد." }; }
   finally { clearTimeout(t); }
@@ -1231,9 +1243,9 @@ function fillRevenue(ids) {
 function renderSubs() {
   const holder = $("subsHolder"), o = overview;
   if (!o || !o.subs) return;
-  const P = o.subs.plans || {}, p7 = P.p7 || {}, p14 = P.p14 || {};
+  const P = o.subs.plans || {}, p7 = P.p7 || {}, p14 = P.p14 || {}, p30 = P.p30 || {};
   $("startBuyers").textContent = faNum(p7.buyers);
-  $("plusBuyers").textContent = faNum(p14.buyers);
+  $("plusBuyers").textContent = faNum(p14.buyers); $("moonBuyers").textContent = faNum(p30.buyers);
   $("activeNow").textContent = faNum(o.subs.activeNow);
   const PK = o.subs.packs || {};
   $("packBuyers").textContent = faNum(PK.buyers || 0);
@@ -1252,8 +1264,8 @@ function renderSubs() {
       <td data-label="تاریخ خرید">${fmtDay(x.paidAt)}<span class="sub-time">${fmtAgo(x.paidAt)}</span></td>
       <td data-label="مبلغ">${faNum(x.amount)} تومان</td>
     </tr>`).join("");
-  const totalOk = (p7.purchases || 0) + (p14.purchases || 0);
-  const totalAll = totalOk + (p7.refunded || 0) + (p14.refunded || 0);
+  const totalOk = (p7.purchases || 0) + (p14.purchases || 0) + (p30.purchases || 0);
+  const totalAll = totalOk + (p7.refunded || 0) + (p14.refunded || 0) + (p30.refunded || 0);
   const more = totalAll > all.length ? ` (${faNum(o.limit || all.length)} مورد آخر نمایش داده می‌شود)` : "";
   holder.innerHTML = `<p class="sec-title">لیست خریدها — ${faNum(totalOk)} خرید موفق${more}</p>
     <div class="data-table-wrap"><table><thead><tr><th>پلن</th><th>نام</th><th>ایمیل</th><th>تاریخ خرید</th><th>مبلغ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1414,7 +1426,7 @@ async function toggleBlock(u, block) {
   else toast("انجام نشد", (r && r.message) || "دوباره امتحان کن.", { kind: "bad", icon: "⚠️" });
 }
 function userKey(u) { return { id: String(u.id || ""), email: String(u.email || "").toLowerCase() }; }
-/* کارتِ زنده‌ی یک کاربر: پلن/کیف‌پول، عکس‌های ساخته‌شده، تیکت، دعوت‌ها، سهمیه‌ی «چشیدن» و ساعت‌های فعالیت — همه از admin-user-card (داده‌ی واقعیِ همین لحظه) */
+/* کارتِ زنده‌ی یک کاربر: پلن/کیف‌پول، عکس‌های ساخته‌شده، تیکت، دعوت‌ها و ساعت‌های فعالیت — همه از admin-user-card (داده‌ی واقعیِ همین لحظه) */
 function activityClockHtml(hours) {
   const max = Math.max(1, ...(hours || []));
   const bars = (hours || []).map((c, h) => {
@@ -1443,14 +1455,27 @@ function agentCardHtml(a) {
   const line = (title, v) => '<div class="stat-card" style="min-width:0"><b>' + title + ' ' + faNum(v.used || 0) + ' از ' + faNum(v.cap || 0) + '</b><span>سهمیه‌ی ' + (v.period === "week" ? "این هفته" : "امروز") + ' · ' + faNum(v.tasks || 0) + ' کار کل، ' + faNum(v.steps || 0) + ' مرحله، سقف ' + faNum(v.maxSteps || 0) + ' مرحله در هر کار' + (v.credits ? '، ' + faNum(v.credits) + ' اعتبار مصرف' : '') + (v.lastAt ? ' · آخرین ' + escapeHtml(fmtAgo(v.lastAt)) : '') + '</span>' + agBar(v.used || 0, v.cap || 0) + '</div>';
   return '<p class="tk-sec2" style="margin-top:10px">🤖 ایجنت (سطح ' + escapeHtml(a.tierLabel || "") + ')</p><div class="stats" style="margin:6px 0">' + line("💻 کامپیوتر", a.web || {}) + line("📱 گوشی", a.phone || {}) + '</div>';
 }
+const LEDGER_KIND = { add: "➕ افزایش", spend: "➖ مصرف", open: "📌 مانده‌ی اولیه", delete: "🗑️ حذف کیف" };
+function ledgerCardHtml(L) {
+  if (!L) return "";
+  if (!L.enabled) return '<p class="tk-sec2">📒 دفتر کل اعتبار</p><div class="note" style="margin:0">دفتر کل هنوز فعال نشده (لاگ Worker پلاس را ببین).</div>';
+  const rows = (L.rows || []).map(r => '<div class="mini-item">' + (LEDGER_KIND[r.kind] || escapeHtml(r.kind)) + ' <b class="ltr">' + (r.delta > 0 ? "+" : "") + faNum(r.delta) + '</b> → مانده ' + faNum(r.after) + ' تومان <span class="sub-time">' + fmtExact(r.at) + '</span></div>').join("");
+  return '<p class="tk-sec2" style="margin-top:10px">📒 دفتر کل اعتبار ' + (L.ok ? "✅ سالم" : "⚠️ مانده با دفتر نمی‌خواند") + '</p>' + (rows || '<div class="note" style="margin:0">هنوز ردیفی ثبت نشده.</div>');
+}
+const MOD_CAT = { sexual: "جنسی", gore: "خشونت/خون", minor_sexual: "⚠️ شدید (کودک + جنسی)" };
+function modCardHtml(M) {
+  if (!M || !M.enabled) return "";
+  if (!M.w && !(M.rows || []).length) return "";
+  const rows = (M.rows || []).map(r => '<div class="mini-item">' + escapeHtml(MOD_CAT[r.cat] || r.cat) + ' · وزن ' + faNum(r.w) + ' <span class="sub-time">' + fmtExact(r.at) + '</span><div class="ltr" style="font-size:11px;word-break:break-all">' + escapeHtml(r.snippet) + '</div></div>').join("");
+  return '<p class="tk-sec2" style="margin-top:10px">🛡️ اخطارهای محتوا (۳۰ روز): وزن ' + faNum(M.w) + (M.restricted ? ' · 🔒 تصویر بسته تا ' + fmtExact(M.until) : '') + '</p>' + rows + '<div class="order-actions"><button type="button" class="tk-mini" data-modclr="1">پاک‌کردن اخطارها (اشتباه بود)</button></div>';
+}
 function liveCardHtml(d) {
   if (!d) return '<div class="note" style="margin:0">اتصال برقرار نشد.</div>';
   if (!d.ok) return '<div class="note" style="margin:0">' + escapeHtml(d.message || "دریافت نشد.") + '</div>';
-  const p = d.plan || {}, a = d.activity || {}, ts = d.taste || {};
-  const planLabel = p.key === "p7" ? "Start" : p.key === "p14" ? "Plus" : p.key === "pk" ? "اعتبار باقی‌مانده" : "رایگان";
+  const p = d.plan || {}, a = d.activity || {};
+  const planLabel = p.key === "p7" ? "Start" : p.key === "p14" ? "Plus" : p.key === "p30" ? "Plus Moon" : p.key === "pk" ? "اعتبار باقی‌مانده" : "رایگان";
   const planChip = p.key ? ('<span class="badge ' + (p.active ? "badge-plus" : "badge-mute") + '">' + planLabel + (p.active ? "" : " · منقضی") + '</span>') : '<span class="badge badge-mute">رایگان</span>';
   const walletChip = p.creditToman ? faNum(p.creditToman) + " تومان" : "—";
-  const tasteTxt = ts.enabled === false ? "خاموش" : (faNum(ts.left || 0) + " از " + faNum(ts.max || 0) + " این هفته مونده");
   const chip = (emo, label, val) => '<div class="stat-card" style="min-width:0"><b>' + emo + ' ' + val + '</b><span>' + label + '</span></div>';
   return '<div class="stats" style="margin:8px 0">' +
     chip("🪙", "کیف‌پول فعلی", walletChip) +
@@ -1459,9 +1484,63 @@ function liveCardHtml(d) {
     chip("👥", "دعوت‌شده با کد او", faNum(a.referrals || 0)) +
     chip("🎫", "تیکت (باز/کل)", faNum(a.ticketsOpen || 0) + " / " + faNum(a.tickets || 0)) +
     chip("💬", "پیام امروز", faNum(a.messagesToday || 0)) +
-    chip("🍬", "سهمیه‌ی چشیدن", tasteTxt) +
-    '</div>' + agentCardHtml(d.agent) + uxCardHtml(d) + '<div>پلن فعلی: ' + planChip + (p.expiresAt ? ' <span class="sub-time">تا ' + fmtDay(p.expiresAt) + '</span>' : '') + '</div>' +
+    '</div>' + agentCardHtml(d.agent) + ledgerCardHtml(d.ledger) + modCardHtml(d.mod) + uxCardHtml(d) + '<div>پلن فعلی: ' + planChip + (p.expiresAt ? ' <span class="sub-time">تا ' + fmtDay(p.expiresAt) + '</span>' : '') + '</div>' +
     (a.loginSamples ? '<p class="tk-sec2" style="margin-top:10px">ساعت‌های ورود (به‌وقت تهران، ' + faNum(a.loginSamples) + ' ورود آخر)</p>' + activityClockHtml(a.loginHoursTehran) : '');
+}
+/* ===================== کنترل دستی کاربر ===================== */
+const UC_LIMITS = [["gen", "🎨 ساخت تصویر در روز"], ["edit", "✂️ ویرایش تصویر در روز"], ["vision", "🖼️ ارسال عکس در روز (رایگان)"], ["file", "📄 فایل در روز (رایگان)"], ["msg", "💬 پیام در روز (پلن‌دار و بات)"], ["pmsg", "✨ پیام مدل حرفه‌ای در روز"], ["search", "🔎 جستجوی وب در روز"], ["agentRun", "🤖 اجرای ایجنت (رایگان: هفتگی)"], ["agents", "🧩 تعداد ایجنت اختصاصی"]];
+const UC_BLOCKS = [["chat", "گفتگو (همه‌ی پیام‌ها)"], ["gen", "ساخت تصویر"], ["edit", "ویرایش تصویر"], ["search", "جستجوی وب"], ["file", "فایل"], ["voice", "صدا"], ["agent", "ایجنت"]];
+const UC_INPUT = 'style="width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit"';
+const ucBtn = (act, label) => '<button type="button" class="tk-mini" data-uc="' + act + '">' + label + '</button>';
+function ucHtml(d) {
+  const p = d.plan || {}, sel = (v, c) => v === c ? " selected" : "";
+  const num = (id, ph, v) => '<input type="number" inputmode="numeric" min="0" id="' + id + '" placeholder="' + ph + '" value="' + (v === undefined ? "" : escapeHtml(String(v))) + '" ' + UC_INPUT + '>';
+  const planName0 = { p7: "Start", p14: "Plus", p30: "Plus Moon", pk: "اعتبار جداگانه" };
+  return '<div class="mini-item">پلن: <b>' + escapeHtml(planName0[p.key] || "رایگان") + '</b>' + (p.expiresAt ? (p.expiresAt > Date.now() ? " تا " : " (تمام‌شده) ") + fmtExact(p.expiresAt) : "") + ' · اعتبار ' + faNum(p.creditToman) + ' تومان</div>' +
+    '<p class="tk-sec2">سقف‌ها (خالی = همان سقف عادی)</p>' +
+    UC_LIMITS.map(([k, label]) => { const o = (d.limits || {})[k] || {}; return '<div class="mini-item">' + label + '<div style="display:flex;gap:6px">' + num("ucL_" + k, "خالی", o.v) + '<select id="ucM_' + k + '" ' + UC_INPUT + '><option value="set"' + sel(o.mode, "set") + '>جایگزین سقف</option><option value="add"' + sel(o.mode, "add") + '>اضافه روی سقف</option></select></div></div>'; }).join("") +
+    '<p class="tk-sec2">بستن قابلیت‌ها (تیک‌خورده = بسته)</p><div>' + UC_BLOCKS.map(([k, label]) => '<label style="display:inline-block;margin:4px 8px;font-size:13px"><input type="checkbox" data-ucblk="' + k + '"' + ((d.block || []).includes(k) ? " checked" : "") + '> ' + label + '</label>').join("") + '</div>' +
+    '<div class="order-actions">' + ucBtn("limits", "💾 ذخیره‌ی سقف‌ها و بستن‌ها") + '</div>' +
+    '<p class="tk-sec2">پلن و انقضا</p><select id="ucPlan" ' + UC_INPUT + '>' + Object.entries(planName0).map(([k, v]) => '<option value="' + k + '"' + sel(p.key, k) + '>' + v + '</option>').join("") + '</select>' + num("ucDays", "تعداد روز") +
+    '<label style="display:block;font-size:13px"><input type="checkbox" id="ucWallet"> کیف‌پول همان پلن هم اضافه شود</label>' +
+    '<div class="order-actions">' + ucBtn("grant", "🎁 دادن پلن (از امروز)") + ucBtn("extend", "⏳ تمدید (روی تاریخ فعلی)") + ucBtn("cancel", "🗑️ لغو پلن") + '</div>' +
+    '<label style="display:block;font-size:13px"><input type="checkbox" id="ucWipe"> هنگام لغو، اعتبار هم صفر شود</label>' +
+    '<p class="tk-sec2">اعتبار کیف‌پول (عدد دقیق، تومان)</p>' + num("ucCredit", "تومان", p.creditToman) + '<div class="order-actions">' + ucBtn("credit", "ثبت اعتبار") + '</div>' +
+    '<p class="tk-sec2">اعتبار رایگان باقی‌مانده‌ی امروز (۰ تا ' + faNum(d.freeCreditMax) + ')</p>' + num("ucFree", "اعتبار", d.freeCreditLeft) + '<div class="order-actions">' + ucBtn("free", "ثبت اعتبار رایگان") + '</div>' +
+    '<p class="tk-sec2">تصویر ویژه‌ی مصرف‌شده در این دوره</p>' + num("ucPrem", "تعداد", p.premiumUsed) + '<div class="order-actions">' + ucBtn("premium", "ثبت") + '</div>' +
+    '<p class="tk-sec2">پیام یا هشدار (در «پشتیبانی» کاربر دیده می‌شود)</p><textarea class="tk-reply" id="ucText" maxlength="1500" style="min-height:80px"></textarea><div class="order-actions">' + ucBtn("msg", "📢 ارسال پیام") + ucBtn("warn", "⚠️ ارسال هشدار") + '</div>' +
+    '<p class="tk-sec2">کارهای فوری</p><div class="order-actions">' + ucBtn("reset", "♻️ صفر کردن مصرف امروز") + ucBtn("logout", "🚪 خروج از همه‌ی دستگاه‌ها") + '</div>';
+}
+function ucBody(act) {
+  const v = id => ($(id) ? $(id).value.trim() : "");
+  if (act === "limits") {
+    const limits = {}; UC_LIMITS.forEach(([k]) => { if (v("ucL_" + k) !== "") limits[k] = { mode: v("ucM_" + k), v: Number(v("ucL_" + k)) }; });
+    return { action: "limits", limits, block: Array.from(document.querySelectorAll("[data-ucblk]")).filter(x => x.checked).map(x => x.dataset.ucblk) };
+  }
+  if (act === "grant" || act === "extend") return { action: "plan", plan: v("ucPlan"), days: v("ucDays"), extend: act === "extend", addWallet: $("ucWallet").checked };
+  if (act === "cancel") return confirm("پلن این کاربر لغو شود؟") ? { action: "cancel-plan", wipeCredit: $("ucWipe").checked } : null;
+  if (act === "credit") return { action: "credit", value: v("ucCredit") };
+  if (act === "free") return { action: "free-credit", value: v("ucFree") };
+  if (act === "premium") return { action: "premium", value: v("ucPrem") };
+  if (act === "msg" || act === "warn") return { action: "message", text: v("ucText"), warn: act === "warn" };
+  if (act === "reset") return confirm("مصرف امروز این کاربر صفر شود؟") ? { action: "reset-usage" } : null;
+  if (act === "logout") return confirm("از همه‌ی دستگاه‌ها خارج شود؟") ? { action: "logout" } : null;
+  return null;
+}
+let ucBusy = false;
+async function ucRun(email, body) {
+  const key = savedKey(), holder = $("ucHolder");
+  if (!key || !holder || ucBusy || !body) return;
+  ucBusy = true;
+  const d = await callPlus(Object.assign({ mode: "admin-user-ctl", adminKey: key, email }, body));
+  ucBusy = false;
+  if (!d.ok) {
+    toast("انجام نشد", d.message || "دوباره امتحان کن.", { kind: "bad", icon: "⚠️" });
+    if (body.action === "get") holder.innerHTML = '<div class="note" style="margin:0">' + escapeHtml(d.message || "دریافت نشد.") + '</div>';
+    return;
+  }
+  if (body.action !== "get") toast("انجام شد", email, { icon: "✅", ms: 3000 });
+  if ($("ucHolder") === holder && holder.dataset.email === email) holder.innerHTML = ucHtml(d);
 }
 function openUser(u) {
   const k = userKey(u);
@@ -1489,7 +1568,8 @@ function openUser(u) {
       kv("مرورگر", '<span class="ltr">' + escapeHtml(u.appInfo.br || "—") + '</span>') +
       kv("آخرین اطلاع از اپ", u.appSeen ? fmtExact(u.appSeen) + " (" + fmtAgo(u.appSeen) + ")" : "—") : "") + '</dl>' +
     (u.appInfo ? '<details class="login-hist"><summary>اطلاعات فنی</summary><div class="ltr" style="word-break:break-all;font-size:11px">UA: ' + escapeHtml(u.appInfo.ua || "—") + '</div><div class="ltr" style="word-break:break-all;font-size:11px">native: ' + escapeHtml(u.appInfo.fn || "—") + '</div></details>' : "") +
-    '<p class="tk-sec2">⚡ وضعیت زنده (همین الان)</p><div id="liveUserCard"><div class="loading">در حال گرفتن پلن، عکس‌ها، دعوت‌ها و سهمیه‌ی چشیدن...</div></div>' +
+    '<p class="tk-sec2">⚡ وضعیت زنده (همین الان)</p><div id="liveUserCard"><div class="loading">در حال گرفتن پلن، عکس‌ها و دعوت‌ها...</div></div>' +
+    (u.email ? '<div class="order-actions"><button type="button" class="btn-ok" data-ucopen="1">🎛️ کنترل دستی این کاربر</button></div><div id="ucHolder" data-email="' + escapeHtml(u.email) + '"></div>' : "") +
     '<div class="order-actions" style="margin-top:12px"><button type="button" class="tk-mini" data-cp="' + escapeHtml(u.email || "") + '">کپی ایمیل</button>' +
     '<button type="button" class="tk-mini" data-cp="' + escapeHtml(u.id || "") + '">کپی شناسه</button>' +
     (u.email ? '<button type="button" class="tk-mini" data-blk="' + (u.blocked ? "0" : "1") + '">' + (u.blocked ? "✅ رفع مسدودیت" : "🚫 مسدود کردن") + '</button>' : "") + '</div>' +
@@ -1501,6 +1581,10 @@ function openUser(u) {
     '<div class="order-actions"><button type="button" class="tk-mini" data-ugo="tickets">🎫 دیدن تیکت‌ها</button><button type="button" class="tk-mini" data-ugo="orders">💳 دیدن پرداخت‌ها</button><button type="button" class="tk-mini" id="uClose" style="margin-inline-start:auto">بستن</button></div>', "wide");
   m.addEventListener("click", e => {
     const bk = e.target.closest("[data-blk]"); if (bk) { toggleBlock(u, bk.dataset.blk === "1"); return; }
+    if (e.target.closest("[data-ucopen]")) { $("ucHolder").innerHTML = '<div class="loading">در حال بارگذاری...</div>'; ucRun(u.email, { action: "get" }); return; }
+    const ucb = e.target.closest("[data-uc]"); if (ucb) { ucRun(u.email, ucBody(ucb.dataset.uc)); return; }
+    const mcl = e.target.closest("[data-modclr]");
+    if (mcl) { mcl.disabled = true; callPlus({ mode: "admin-mod-clear", adminKey: savedKey(), email: u.email }).then(rr => { mcl.textContent = rr && rr.ok ? "✅ پاک شد (مودال را ببند و دوباره باز کن)" : ((rr && rr.message) || "نشد"); }); return; }
     const c = e.target.closest("[data-cp]"); if (c) { copyText(c.dataset.cp); return; }
     const g = e.target.closest("[data-ugo]");
     if (g) { closeModal(); const q = u.email || u.name || ""; if (g.dataset.ugo === "tickets") { ticketsQuery = q; $("ticketsSearch").value = q; setTicketsFilter("all"); } else { ordersQuery = q; $("ordersSearch").value = q; setOrdersFilter("history"); } goTab(g.dataset.ugo); return; }
@@ -1946,7 +2030,7 @@ function renderHome() {
       $("chSignup").innerHTML = barChart(lastDays(14, usersAll(), u => u.createdAt, () => 1), "", false);
     }
     if (o && o.subs) {
-      const P = o.subs.plans || {}, s = (P.p7 && P.p7.buyers) || 0, p = (P.p14 && P.p14.buyers) || 0;
+      const P = o.subs.plans || {}, s = (P.p7 && P.p7.buyers) || 0, p = ((P.p14 && P.p14.buyers) || 0) + ((P.p30 && P.p30.buyers) || 0);
       set("hmActive", faNum(o.subs.activeNow)); set("hmBuyers", faNum(s + p));
       set("hmStart", faNum(s)); set("hmPlus", faNum(p));
       set("hmPlanTxt", s + p ? faNum(s + p) + " خریدار" : "—");
@@ -2124,7 +2208,7 @@ function dsFill(d) {
   const day = ms => ms ? new Date(ms + 12600000).toISOString().slice(0, 10) : "";
   $("dsFrom").value = d ? day(d.startsAt) : ""; $("dsTo").value = d ? day(d.endsAt) : "";
   $("dsTitle").value = d ? d.title : ""; $("dsBanner").value = d ? d.banner : ""; $("dsOwner").value = d ? d.owner : "";
-  $("dsP7").checked = d ? d.plans.includes("p7") : true; $("dsP14").checked = d ? d.plans.includes("p14") : true; $("dsAuto").checked = d ? d.auto : true; $("dsActive").checked = d ? d.active : true;
+  $("dsP7").checked = d ? d.plans.includes("p7") : true; $("dsP14").checked = d ? d.plans.includes("p14") : true; $("dsP30").checked = d ? d.plans.includes("p30") : false; $("dsAuto").checked = d ? d.auto : true; $("dsActive").checked = d ? d.active : true;
 }
 function renderDisc() {
   const d = discData; if (!d) return;
@@ -2141,7 +2225,7 @@ async function loadDisc() {
 async function dsSave(over) {
   const key = savedKey(); if (!key) return;
   const day = (v, end) => v ? new Date(v + (end ? "T23:59:59+03:30" : "T00:00:00+03:30")).getTime() : 0;
-  const b = over || { code: $("dsCode").value, kind: $("dsKind").value, percent: Number($("dsPercent").value), maxUses: Number($("dsMax").value), startsAt: day($("dsFrom").value, false), endsAt: day($("dsTo").value, true), title: $("dsTitle").value, banner: $("dsBanner").value, owner: $("dsOwner").value, plans: [$("dsP7").checked && "p7", $("dsP14").checked && "p14"].filter(Boolean), auto: $("dsAuto").checked, active: $("dsActive").checked };
+  const b = over || { code: $("dsCode").value, kind: $("dsKind").value, percent: Number($("dsPercent").value), maxUses: Number($("dsMax").value), startsAt: day($("dsFrom").value, false), endsAt: day($("dsTo").value, true), title: $("dsTitle").value, banner: $("dsBanner").value, owner: $("dsOwner").value, plans: [$("dsP7").checked && "p7", $("dsP14").checked && "p14", $("dsP30").checked && "p30"].filter(Boolean), auto: $("dsAuto").checked, active: $("dsActive").checked };
   const r = await callPlus({ mode: "admin-discount-save", adminKey: key, ...b });
   if (!r.ok) { toast("ذخیره نشد", r.message || "", { icon: "⚠️" }); return; }
   toast("ذخیره شد", b.code, { icon: "✅" }); await loadDisc();
@@ -2780,11 +2864,17 @@ async function refreshAll() {
   } finally { setTimeout(() => { if (btn) btn.classList.remove("spin"); }, Math.max(0, 700 - (Date.now() - t0))); }
 }
 
-async function enterPanel(key) {
-  const data = await callMain({ mode: "get-feedback", adminKey: key });
-  if (data.network) return { ok: false, message: "اتصال به سرور برقرار نشد؛ اینترنت را بررسی کن و دوباره «ورود» را بزن." };
-  if (!data.ok) { try { sessionStorage.removeItem(KEY_STORAGE); } catch {} return { ok: false, message: data.message || "کلید نادرست است." }; }
+async function enterPanel(input) {
+  const netMsg = "اتصال به سرور برقرار نشد؛ اینترنت را بررسی کن و دوباره «ورود» را بزن.";
+  const resume = String(input).startsWith("svt1.");
+  const lg = await callPlus({ mode: resume ? "admin-refresh" : "admin-login", adminKey: input });
+  if (lg.network) return { ok: false, message: netMsg };
+  if (!lg.ok || !lg.token) { try { sessionStorage.removeItem(KEY_STORAGE); } catch {} return { ok: false, message: lg.message || (resume ? "نشست تمام شد؛ دوباره کلید را وارد کن." : "کلید نادرست است.") }; }
+  const key = lg.token; lastRefresh = Date.now();
   try { sessionStorage.setItem(KEY_STORAGE, key); } catch {}
+  const data = await callMain({ mode: "get-feedback", adminKey: key });
+  if (data.network) return { ok: false, message: netMsg };
+  if (!data.ok) { try { sessionStorage.removeItem(KEY_STORAGE); } catch {} return { ok: false, message: data.message || "کلید نادرست است." }; }
   $("gateScreen").style.display = "none"; $("panelScreen").style.display = "block";
   $("adminKeyInput").value = "";
   setNet(true); touchActivity(); sessionFirst = true; lastRemind = Date.now(); lastSlow = Date.now(); failCount = 0;
@@ -2814,6 +2904,17 @@ $("bellBtn").addEventListener("click", openNotifCenter);
 $("setBtn").addEventListener("click", openSettings);
 $("resetKeyLink").addEventListener("click", () => { try { sessionStorage.removeItem(KEY_STORAGE); } catch {} location.reload(); });
 renderBell();
+
+/* تمدید توکن ۱۰ دقیقه‌ای فقط تا وقتی کاربر فعال است؛ بی‌فعالیتی ≥ ۹ دقیقه ⇒ توکن منقضی می‌شود و کلید دوباره خواسته می‌شود */
+let lastRefresh = 0;
+setInterval(async () => {
+  const k = savedKey(), ps = $("panelScreen");
+  if (!k || !ps || ps.style.display === "none") return;
+  if (Date.now() - lastActivity > 9 * 60000 || Date.now() - lastRefresh < 4 * 60000) return;
+  lastRefresh = Date.now();
+  const r = await callPlus({ mode: "admin-refresh", adminKey: k });
+  if (r.ok && r.token) { try { sessionStorage.setItem(KEY_STORAGE, r.token); } catch {} }
+}, 60000);
 
 (function init() {
   const saved = savedKey();

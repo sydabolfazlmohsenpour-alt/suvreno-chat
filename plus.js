@@ -82,7 +82,7 @@
    Suvreno Plus — لایه‌ی فرانت‌اند (فایل جدا؛ فقط با یک خط <script> به index.html وصل می‌شه)
    هر خطایی اینجا رخ بده، اپ اصلی و پلن رایگان دست‌نخورده کار می‌کنن.
    ⚠️ منبع حقیقتِ پلن‌ها/قیمت‌ها/سهمیه‌ها/کیف پول/انقضا فقط Worker (plus-worker.js) است. این فایل فقط وضعیتِ برگشتی از /plus-status رو نشون می‌ده و
-   «درخواست» می‌فرسته (فقط کلید پلن p7/p14 و نشست)؛ هیچ قیمت، مبلغ، شناسه‌ی کاربر یا سهمیه‌ای از این‌جا کنترل نمی‌شه. isPlus() فقط برای انتخاب مسیر
+   «درخواست» می‌فرسته (فقط کلید پلن p7/p14/p30 و نشست)؛ هیچ قیمت، مبلغ، شناسه‌ی کاربر یا سهمیه‌ای از این‌جا کنترل نمی‌شه. isPlus() فقط برای انتخاب مسیر
    و نمایش است؛ اگه دستکاری بشه Worker همچنان همه‌ی سقف‌ها و اعتبار رو خودش اعمال می‌کنه.
    پرداخت: کارت‌به‌کارت با تأیید دستی ادمین (بلوک «پرداخت کارت‌به‌کارت»)؛ اگه Worker مقدار payMode=zarinpal بده، مسیر درگاه قبلی خودکار فعال می‌شه.
    ===================================================================== */
@@ -111,7 +111,7 @@
     try { Object.assign(state, JSON.parse(localStorage.getItem("SUV_PLUS_STATE") || "{}")); } catch {}
     const isPlus = () => !!state.plus && Number(state.expiresAt) > Date.now();
     /* فیلدهایی که مخصوص «همین کاربر» هستن؛ با خروج/تعویض حساب باید پاک بشن تا وضعیتِ حسابِ قبلی نمایش داده نشه */
-    const USER_FIELDS = { plus: false, expiresAt: 0, planKey: "", planName: "", creditState: "ok", used: {}, refundable: false, refCode: "", refCount: 0, premiumImageLeft: 0, premiumEditLeft: 0, premiumImageUsed: 0, packUntil: 0, packMode: false, creditToman: 0, walletActive: false, daysLeft: 0, signedIn: false, usageUnavailable: false, cardOrder: null, card: null, taste: null, levels: null };
+    const USER_FIELDS = { plus: false, expiresAt: 0, planKey: "", planName: "", creditState: "ok", used: {}, refundable: false, refCode: "", refCount: 0, premiumImageLeft: 0, premiumEditLeft: 0, premiumImageUsed: 0, packUntil: 0, packMode: false, creditToman: 0, walletActive: false, daysLeft: 0, signedIn: false, usageUnavailable: false, cardOrder: null, card: null, levels: null };
     const clearUserState = () => Object.assign(state, USER_FIELDS);
     const tokTag = () => findToken().slice(-12);
     if (!findToken() || state.tokTag !== tokTag()) clearUserState(); // نشست عوض شده/وجود نداره: وضعیتِ ذخیره‌شده معتبر نیست
@@ -157,7 +157,7 @@
           clearUserState(); // اول فیلدهای کاربر پاک می‌شن، بعد فقط چیزی که سرور گفته میاد (جلوی ماندنِ دیتای کهنه)
           state = { ...state, ...s, tokTag: tokTag() };
           localStorage.setItem("SUV_PLUS_STATE", JSON.stringify(state));
-          renderBox(); watchSidebarUsage(); syncSidebarUsage(); renderPill(); renderOrderBanner(); renderInviteSettings(); renderBotLink(false); try { renderTaste(); } catch {} try { renderLv(); } catch {}
+          renderBox(); watchSidebarUsage(); syncSidebarUsage(); renderPill(); renderOrderBanner(); renderInviteSettings(); renderBotLink(false); try { renderLv(); } catch {}
           if (cardEl && cardEl.isConnected) renderCardSheet();
           if (prevWait && !state.cardOrder && isPlus() && (!wasPlus || Number(state.expiresAt) > prevExp)) toast(t("✨ پرداختت تأیید شد و پلنت فعال شد!", "✨ Your payment was confirmed and your plan is active!"), 6000);
         }
@@ -183,7 +183,7 @@
 #plusPage table{width:100%;border-collapse:collapse;font-size:calc(12.5px * var(--fs,1))}
 #plusPage th,#plusPage td{padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.09);text-align:center;vertical-align:middle}
 #plusPage th:first-child,#plusPage td:first-child{text-align:start;font-weight:600}
-#plusPage th.pl{color:var(--ac-soft)}#plusPage td.pl{color:#fff;font-weight:700;background:rgba(var(--ac3-rgb),.12)}
+#plusPage th.pl{color:var(--ac-soft)}#plusPage td.pl{color:#fff;font-weight:700;background:rgba(var(--ac3-rgb),.12)}#plusPage th.mo{color:var(--ac-soft)}#plusPage td.mo{color:#fff;font-weight:700;background:rgba(var(--ac2-rgb),.16)}
 #plusPage td.fr{opacity:.65}
 #plusPage .pp-note{margin-top:14px;font-size:calc(11.5px * var(--fs,1));opacity:.6;text-align:center;line-height:1.7}
 #plusPage .pp-pay{display:block;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:16px;padding:15px;font-size:calc(16px * var(--fs,1));font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--ac1),var(--ac3))}
@@ -286,6 +286,7 @@
       free: { msg: 30, gen: 5, edit: 5, search: 3, history: 12, note: 8000 },
       p7: { key: "p7", name: "Suvreno Start", price: 75000, days: 7, walletToman: 4700, limits: { msg: 1000, gen: 300, edit: 300, search: 300, pmsg: 100000, premiumImage: 1, history: 18, note: 16000 } },
       p14: { key: "p14", name: "Suvreno Plus", price: 139000, days: 14, walletToman: 9500, limits: { msg: 1000, gen: 300, edit: 300, search: 300, pmsg: 100000, premiumImage: 5, history: 24, note: 24000 } },
+      p30: { key: "p30", name: "Suvreno Plus Moon", price: 309000, days: 30, walletToman: 21500, limits: { msg: 1200, gen: 360, edit: 360, search: 360, pmsg: 100000, premiumImage: 12, history: 28, note: 28000 } },
     };
     const plansOf = () => {
       const pl = state.plans || {};
@@ -293,13 +294,14 @@
       return {
         p7: mk("p7"),
         p14: mk("p14", { price: state.priceToman || FB.p14.price, days: state.days || FB.p14.days }), // priceToman/days = فیلدهای قدیمیِ Worker
+        p30: mk("p30"),
       };
     };
     const freeOf = () => ({ ...FB.free, ...(state.free || {}) });
-    const refOf = () => ({ days: 1, max: 10, ...(state.referral || {}) }); // fallback = مقادیر پیش‌فرض Worker (CFG.REF_DAYS / REF_MAX)
+    const refOf = () => ({ days: 14, max: 10, credits: 200, ...(state.referral || {}) }); // fallback = مقادیر پیش‌فرض Worker (CFG.REF_DAYS / REF_MAX)
     // جدول مقایسه‌ی Free | Start | Plus؛ همه‌ی اعداد از backend (plansOf/freeOf) ساخته می‌شن
     function rows() {
-      const F = state.features || {}, fr = freeOf(), P = plansOf(), L7 = P.p7.limits, L14 = P.p14.limits;
+      const F = state.features || {}, fr = freeOf(), P = plansOf(), L7 = P.p7.limits, L14 = P.p14.limits, L30 = P.p30.limits;
       const na = "—", soon = t("به‌زودی", "Soon");
       const msgs = (v) => t(num(v) + " پیام", v + " msgs");
       const chars = (v) => t(num(Math.round(v / 1000)) + " هزار کاراکتر", Math.round(v / 1000) + "K chars");
@@ -311,37 +313,37 @@
       if (F.creditMode) {
         const FC = state.freeCosts || { chat: 10, gen: 40, genQ: 60, edit: 60, search: 7 }, C = state.costs || {}, cr = (v) => t(num(v) + " اعتبار", num(v) + " credits"), ap = (v) => v == null ? na : t("≈ " + num(v) + " اعتبار", "≈ " + num(v) + " credits");
         return [
-          [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price)],
-          [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days)],
-          [t("اعتبار (هزینه‌ی هر کار از اون کم می‌شه)", "Credit (every action spends it)"), t(num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " اعتبار، هر روز شارژ", num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " credits, refilled daily"), cr(P.p7.walletToman), cr(P.p14.walletToman)],
-          [t("هر پیام چت (بسته به طول و سختی پیام)", "Each chat message (by length & difficulty)"), ap(FC.chat), ap(C.chat), ap(C.chat)],
-          [t("ساخت تصویر", "Image creation"), ap(FC.gen), ap(C.gen), ap(C.gen)],
-          [t("ساخت تصویر با کیفیت بالا", "High-quality image"), ap(FC.genQ), ap(C.genQ), ap(C.genQ)],
-          [t("ویرایش تصویر", "Image edit"), ap(FC.edit), ap(pi ? C.premiumImg : C.edit), ap(pi ? C.premiumImg : C.edit)],
-          [t("جست‌وجوی وب (هر بار، جدا از هزینه‌ی پیام)", "Web search (each, besides message cost)"), ap(FC.search), ap(C.search), ap(C.search)],
-          [t("اعتبار مصرف‌نشده با تمدید", "Unused credit on renewal"), na, t("منتقل می‌شه", "Carries over"), t("منتقل می‌شه", "Carries over")],
-          [t("حافظه‌ی گفتگو", "Chat context"), msgs(fr.history), msgs(L7.history), msgs(L14.history)],
-          [t("حافظه‌ی بلندمدت", "Long-term memory"), chars(fr.note), chars(L7.note), chars(L14.note)],
-          [t("دسترسی به چت‌های قبلی", "Past-chat recall"), t("فقط ابتدای گفتگو", "Start of chat only"), smart, smart],
+          [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price), toman(P.p30.price)],
+          [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days), days(P.p30.days)],
+          [t("اعتبار (هزینه‌ی هر کار از اون کم می‌شه)", "Credit (every action spends it)"), t(num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " اعتبار، هر روز شارژ", num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " credits, refilled daily"), cr(P.p7.walletToman), cr(P.p14.walletToman), cr(P.p30.walletToman)],
+          [t("هر پیام چت (بسته به طول و سختی پیام)", "Each chat message (by length & difficulty)"), ap(FC.chat), ap(C.chat), ap(C.chat), ap(C.chat)],
+          [t("ساخت تصویر", "Image creation"), ap(FC.gen), ap(C.gen), ap(C.gen), ap(C.gen)],
+          [t("ساخت تصویر با کیفیت بالا", "High-quality image"), ap(FC.genQ), ap(C.genQ), ap(C.genQ), ap(C.genQ)],
+          [t("ویرایش تصویر", "Image edit"), ap(FC.edit), ap(pi ? C.premiumImg : C.edit), ap(pi ? C.premiumImg : C.edit), ap(pi ? C.premiumImg : C.edit)],
+          [t("جست‌وجوی وب (هر بار، جدا از هزینه‌ی پیام)", "Web search (each, besides message cost)"), ap(FC.search), ap(C.search), ap(C.search), ap(C.search)],
+          [t("اعتبار مصرف‌نشده با تمدید", "Unused credit on renewal"), na, t("منتقل می‌شه", "Carries over"), t("منتقل می‌شه", "Carries over"), t("منتقل می‌شه", "Carries over")],
+          [t("حافظه‌ی گفتگو", "Chat context"), msgs(fr.history), msgs(L7.history), msgs(L14.history), msgs(L30.history)],
+          [t("حافظه‌ی بلندمدت", "Long-term memory"), chars(fr.note), chars(L7.note), chars(L14.note), chars(L30.note)],
+          [t("دسترسی به چت‌های قبلی", "Past-chat recall"), t("فقط ابتدای گفتگو", "Start of chat only"), smart, smart, smart],
         ];
       }
       return [
-        [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price)],
-        [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days)],
-        [t("پیام در روز", "Messages / day"), num(fr.msg), num(L7.msg), num(L14.msg)],
-        [t("ساخت تصویر در روز", "Images / day"), num(fr.gen), num(L7.gen), num(L14.gen)],
-        [t("ویرایش تصویر در روز", "Edits / day"), num(fr.edit), num(L7.edit), num(L14.edit)],
-        [t("جست‌وجوی وب در روز (بدون کسر از اعتبار)", "Web searches / day (no wallet cost)"), num(fr.search), num(L7.search), num(L14.search)],
-        [t("پیام پریمیوم در روز (جزو پیام‌های روزانه)", "Premium text msgs / day (part of daily msgs)"), na, pt ? num(L7.pmsg) : soon, pt ? num(L14.pmsg) : soon],
+        [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price), toman(P.p30.price)],
+        [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days), days(P.p30.days)],
+        [t("پیام در روز", "Messages / day"), num(fr.msg), num(L7.msg), num(L14.msg), num(L30.msg)],
+        [t("ساخت تصویر در روز", "Images / day"), num(fr.gen), num(L7.gen), num(L14.gen), num(L30.gen)],
+        [t("ویرایش تصویر در روز", "Edits / day"), num(fr.edit), num(L7.edit), num(L14.edit), num(L30.edit)],
+        [t("جست‌وجوی وب در روز (بدون کسر از اعتبار)", "Web searches / day (no wallet cost)"), num(fr.search), num(L7.search), num(L14.search), num(L30.search)],
+        [t("پیام پریمیوم در روز (جزو پیام‌های روزانه)", "Premium text msgs / day (part of daily msgs)"), na, pt ? num(L7.pmsg) : soon, pt ? num(L14.pmsg) : soon, pt ? num(L30.pmsg) : soon],
         // یک سهمیه‌ی مشترک برای «ساخت کیفیت بالا» و «ویرایش»، برای کل دوره‌ی اشتراک (روزانه صفر نمی‌شه)
-        [t("تصویر پریمیوم در کل دوره، نه روزانه (ساخت «کیفیت بالا» + ویرایش)", "Premium images per whole period, not daily (high-quality create + edit)"), na, pi ? num(L7.premiumImage) : soon, pi ? num(L14.premiumImage) : soon],
-        [t("اعتبار کیف پول (متن/تصویر پریمیوم، ساخت و ویرایش)", "Wallet credit (premium text/images, create & edit)"), na, toman(P.p7.walletToman), toman(P.p14.walletToman)],
-        [t("حافظه‌ی گفتگو", "Chat context"), msgs(fr.history), msgs(L7.history), msgs(L14.history)],
-        [t("حافظه‌ی بلندمدت", "Long-term memory"), chars(fr.note), chars(L7.note), chars(L14.note)],
-        [t("دسترسی به چت‌های قبلی", "Past-chat recall"), t("فقط ابتدای گفتگو", "Start of chat only"), smart, smart],
-        [t("مدل پاسخ‌ها", "Answer model"), "Suvreno Nova", mStart, mPlus],
-        [t("ساخت تصویر (بدون سهمیه‌ی پریمیوم)", "Image creation (non-premium)"), t("سرویس رایگان", "Free service"), "FLUX", "FLUX"],
-        [t("مدل تصویر پریمیوم", "Premium image model"), na, pi ? mImg : soon, pi ? mImg : soon],
+        [t("تصویر پریمیوم در کل دوره، نه روزانه (ساخت «کیفیت بالا» + ویرایش)", "Premium images per whole period, not daily (high-quality create + edit)"), na, pi ? num(L7.premiumImage) : soon, pi ? num(L14.premiumImage) : soon, pi ? num(L30.premiumImage) : soon],
+        [t("اعتبار کیف پول (متن/تصویر پریمیوم، ساخت و ویرایش)", "Wallet credit (premium text/images, create & edit)"), na, toman(P.p7.walletToman), toman(P.p14.walletToman), toman(P.p30.walletToman)],
+        [t("حافظه‌ی گفتگو", "Chat context"), msgs(fr.history), msgs(L7.history), msgs(L14.history), msgs(L30.history)],
+        [t("حافظه‌ی بلندمدت", "Long-term memory"), chars(fr.note), chars(L7.note), chars(L14.note), chars(L30.note)],
+        [t("دسترسی به چت‌های قبلی", "Past-chat recall"), t("فقط ابتدای گفتگو", "Start of chat only"), smart, smart, smart],
+        [t("مدل پاسخ‌ها", "Answer model"), "Suvreno Nova", mStart, mPlus, mPlus],
+        [t("ساخت تصویر (بدون سهمیه‌ی پریمیوم)", "Image creation (non-premium)"), t("سرویس رایگان", "Free service"), "FLUX", "FLUX", "FLUX"],
+        [t("مدل تصویر پریمیوم", "Premium image model"), na, pi ? mImg : soon, pi ? mImg : soon, pi ? mImg : soon],
       ];
     }
     /* =====================================================================
@@ -351,7 +353,7 @@
     const cmpImgs = new Map();
     const faDate = (ms) => { try { return new Date(ms).toLocaleDateString(isEn() ? "en-GB" : "fa-IR", { year: "numeric", month: "2-digit", day: "2-digit" }); } catch { return ""; } };
     function promoFor(key) {
-      if (isIap() || !(key === "p7" || key === "p14")) return null;
+      if (isIap() || !(key === "p7" || key === "p14" || key === "p30")) return null;
       const d = discPrev[key]; if (d && d.price < d.base) return { price: d.price, base: d.base, percent: d.percent, label: t("کد " + discCode, "Code " + discCode) };
       const p = (state.promo || {})[key]; if (p && p.price < p.base) return { price: p.price, base: p.base, percent: p.percent, label: p.banner || p.title || t("تخفیف ویژه", "Special offer") };
       return null;
@@ -374,7 +376,7 @@
     function renderPromoBox() {
       const el = page && page.querySelector("#ppPromo"); if (!el) return;
       if (isIap()) { el.innerHTML = ""; return; }
-      const ps = state.promo || {}, any = ps.p7 || ps.p14;
+      const ps = state.promo || {}, any = ps.p7 || ps.p14 || ps.p30;
       let h = "";
       if (any) h += `<div class="pp-promo">${esc(any.banner || any.title || t("🎁 تخفیف ویژه", "🎁 Special offer"))} — ${t("قیمت‌های تخفیف‌خورده روی کارت‌های پایین نشان داده شده.", "Discounted prices are shown on the plan cards below.")}</div>`;
       if (findToken()) h += `<div class="pp-sec"><h3>${t("کد تخفیف داری؟", "Have a discount code?")}</h3><div class="pp-code"><input id="ppCode" maxlength="24" autocomplete="off" placeholder="CODE" value="${esc(discCode)}"><button type="button" id="ppCodeGo">${t("اعمال", "Apply")}</button>${discCode ? `<button type="button" class="gh" id="ppCodeClr">${t("حذف", "Clear")}</button>` : ""}</div><div style="font-size:11.5px;opacity:.75;margin-top:6px">${t("تخفیف‌ها جمع نمی‌شن؛ بهترین تخفیفِ مجاز برات اعمال می‌شه. تخفیف برای پرداخت کارت‌به‌کارت است.", "Discounts don't stack; the best eligible one applies. Discounts apply to card-to-card payments.")}</div></div>`;
@@ -386,16 +388,16 @@
         if (!c) { toast(t("کد را وارد کن.", "Enter a code.")); return; }
         go.disabled = true;
         try {
-          const rs = await Promise.all(["p7", "p14"].map((k) => plusCall({ mode: "plus-discount-check", plan: k, code: c })));
+          const PK3 = ["p7", "p14", "p30"], rs = await Promise.all(PK3.map((k) => plusCall({ mode: "plus-discount-check", plan: k, code: c })));
           const prev = {}; let msg = "";
-          rs.forEach((r, i) => { if (r && r.ok) prev[i ? "p14" : "p7"] = { price: r.price, base: r.base, percent: r.percent }; else if (r && r.message) msg = r.message; });
+          rs.forEach((r, i) => { if (r && r.ok) prev[PK3[i]] = { price: r.price, base: r.base, percent: r.percent }; else if (r && r.message) msg = r.message; });
           if (!Object.keys(prev).length) { toast(msg || t("کد معتبر نیست.", "Invalid code."), 5000); }
           else { discCode = c; discPrev = prev; toast(t("کد تخفیف اعمال شد ✅", "Discount applied ✅")); renderPromoBox(); fillPlansOnly(); }
         } catch { toast(t("بررسی کد انجام نشد؛ دوباره امتحان کن.", "Couldn't check the code; try again.")); }
         go.disabled = false;
       });
     }
-    function fillPlansOnly() { if (page) page.querySelector("#ppPlans").innerHTML = planCard("p7", false) + planCard("p14", true); }
+    function fillPlansOnly() { if (page) page.querySelector("#ppPlans").innerHTML = planCard("p7", false) + planCard("p14", true) + planCard("p30", false); }
     async function renderAcct() {
       const el = page && page.querySelector("#ppAcct"); if (!el) return;
       if (!findToken()) { el.innerHTML = ""; return; }
@@ -540,7 +542,7 @@
       if (document.getElementById("agWgCss")) return;
       const st = document.createElement("style"); st.id = "agWgCss";
       st.textContent = "#agChip{align-self:flex-start;width:44px;height:44px;border-radius:12px;border:1px solid rgba(var(--ac1-rgb),.55);background:var(--surface,#10151c);color:var(--text,#fff);font-size:20px;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;position:relative;direction:ltr}#agChip.on{display:flex}#agChip.run::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#2ecc71;animation:agPulse 1.2s infinite}#agChip.ask{border-color:#f5a623}#agChip.err{border-color:#c0392b}@keyframes agPulse{50%{opacity:.25}}"
-        + ".agw-row{padding:7px 10px;margin-top:6px;border-radius:10px;background:rgba(0,0,0,.25);font-size:14px;line-height:1.7}.agw-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.agw-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}";
+        + ".agw-row{padding:7px 10px;margin-top:6px;border-radius:10px;background:rgba(0,0,0,.25);font-size:14px;line-height:1.7}.agw-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.agw-btns{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:-18px;padding:10px 0 18px;margin-bottom:-18px;background:var(--surface,#10151c)}.agw-btns button{flex:1;min-height:46px;border-radius:14px;border:1px solid rgba(127,127,127,.5);font:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-appearance:none;appearance:none}.agw-btns button[data-w=stop]{background:#c0392b!important;border-color:#c0392b;color:#fff!important}.agw-btns button[data-w=close]{background:#3a4352!important;border-color:#566175;color:#fff!important}";
       document.head.appendChild(st);
     }
     function wgChip() {
@@ -566,6 +568,7 @@
       const old = document.getElementById("agWgPanel");
       if (!open && !wgOpen) return;
       wgOpen = true; if (old) old.remove();
+      wgCss(); agCss();
       const ov = document.createElement("div"); ov.id = "agWgPanel"; ov.className = "ag-ov";
       const running = wgState === "run" || wgState === "ask";
       const title = running ? t("ایجنت در حال کار است…", "The agent is working…") : wgState === "done" ? t("کار تموم شد", "Finished") : wgState === "err" ? t("ایجنت متوقف شد", "The agent stopped") : t("آخرین کار ایجنت", "Last agent run");
@@ -601,7 +604,7 @@
       const log = phLog.slice(-8).map((o) => `<div class="pp-mut" style="margin-top:3px">${icon[o.type] || "•"} ${esc(o.text || "")}</div>`).join("");
       x.innerHTML = `<div class="pp-sec"><h3>🤖 ${t("ایجنت گوشی (آزمایشی)", "Phone agent (beta)")}</h3>
         <div>${t("به ایجنت بگو چه کاری روی گوشی انجام بدهد (مثلاً «برنامه‌ی ساعت را باز کن و آلارم ۷ صبح بگذار»). خودت هر لحظه می‌توانی متوقفش کنی.", "Tell the agent what to do on your phone. You can stop it any time.")}</div>
-        <div class="pp-mut" style="margin-top:6px">${t("امنیت: رمزها خوانده یا تایپ نمی‌شوند، در اپ‌های بانکی/پرداخت کار نمی‌کند و هر خرید، ارسال، حذف و تماس فقط با تأیید تو انجام می‌شود. سهمیه‌اش جدا از افزونه‌ی Chrome و کمی محدودتر است (رایگان: ۲ کار در هفته؛ پلن‌ها: سقف روزانه‌ی بیشتر).", "Safety: passwords are never read or typed, it won't work in banking/payment apps, and any purchase, send, delete or call needs your approval. Its quota is separate from the Chrome extension and a bit tighter (free: 2 tasks a week; plans: higher daily limits).")}</div>
+        <div class="pp-mut" style="margin-top:6px">${t("امنیت: رمزها خوانده یا تایپ نمی‌شوند، در اپ‌های بانکی/پرداخت کار نمی‌کند و هر خرید، ارسال، حذف و تماس فقط با تأیید تو انجام می‌شود. سهمیه‌اش جدا از افزونه‌ی Chrome و کمی محدودتر است (رایگان: ۳ کار در هفته؛ پلن‌ها: سقف روزانه‌ی بیشتر).", "Safety: passwords are never read or typed, it won't work in banking/payment apps, and any purchase, send, delete or call needs your approval. Its quota is separate from the Chrome extension and a bit tighter (free: 3 tasks a week; plans: higher daily limits).")}</div>
         ${on ? `<textarea id="phTask" maxlength="600" ${phRunning ? "disabled" : ""} placeholder="${t("کار را بنویس…", "Describe the task…")}" style="margin-top:10px;min-height:70px"></textarea>
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${phRunning ? `<button type="button" data-ph="stop" class="gh">${t("توقف", "Stop")}</button>` : `<button type="button" data-ph="start">${t("شروع", "Start")}</button>`}<button type="button" data-ph="forget" class="gh">${t("قطع اتصال این گوشی", "Disconnect this phone")}</button></div>`
         : `<div style="margin-top:10px"><button type="button" data-ph="enable">${t("روشن‌کردن سرویس ایجنت گوشی", "Turn on the phone agent service")}</button></div>`}
@@ -622,7 +625,7 @@
           b.disabled = true;
           try {
             let code = "";
-            if (!N.agentHasToken()) {
+            { /* همیشه با حسابِ واردشده‌ی همین لحظه جفت می‌شود (توکن قدیمیِ حسابِ قبلی استفاده نشود) */
               const r = await plusCall({ mode: "agent-pair-create", device: "phone" }, 20000);
               if (!r || !r.ok) { toast((r && r.message) || t("اتصال برقرار نشد.", "Couldn't connect."), 5000); b.disabled = false; return; }
               code = String(r.code || "").replace(/-/g, "");
@@ -678,7 +681,9 @@
        ===================================================================== */
     const dsk = () => (window.SuvrenoDesktop && typeof window.SuvrenoDesktop.agentAvailable === "function" && window.SuvrenoDesktop.agentAvailable()) ? window.SuvrenoDesktop : null;
     const agDevice = () => phNative() ? "phone_app" : dsk() ? "desktop_app" : (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "") ? "phone_web" : "desktop");
-    const AG_LOOKS = /(دیجی\s*[\u200c-]?\s*کالا|digikala|دیوار|divar|اسنپ|snapp|ترب(?=\s|$)|torob|تپسی|باسلام|basalam|بامیلو|ایمالز|دیجی\s*[\u200c-]?\s*استایل|آپارات|یوتیوب|youtube|اینستاگرام|instagram|تلگرام|telegram|لینکدین|گوگل|google|سایت|وب\s*[\u200c-]?\s*سایت|website|\b[a-z0-9-]+\.(?:com|ir|org|net|io)\b|آمازون|amazon|علی\s*اکسپرس|کروم|chrome|مرورگر|سبد\s*خرید|بخر(?=\s|$)|بخرم|خرید\s*کن|سفارش\s*(?:بده|بذار)|ثبت\s*سفارش|ثبت[\u200c ]?نام|فرم|پر\s*کن|جستجو\s*کن|سرچ\s*کن|لایک|فالو|منتشر\s*کن|ایجنت|\bagent\b|فایل|پوشه|فولدر|\bfolders?\b|\bfiles?\b|add\s+to\s+cart|\bbuy\b|sign\s*up|log\s*in|search\s+for)/i;
+    /* فیلتر اولیه (فقط «ممکن است درخواستِ انجام کاری باشد؟»)؛ تشخیص نهایی همیشه با سرور و بر اساس معنی جمله است */
+    const AG_LOOKS = /(دیجی ?کالا|digikala|دیوار|divar|اسنپ|snapp|تپسی|(?:^| )ترب(?=[ .!؟?،,]|$)|torob|باسلام|basalam|ایمالز|دیجی ?استایل|تکنو ?لایف|اوکالا|علی ?بابا|آپارات|یوتیوب|youtube|اینستا|instagram|تلگرام|telegram|روبیکا|لینکدین|توییتر|گوگل|google|سایت|website|\b[a-z0-9-]+\.(?:com|ir|org|net|io)\b|آمازون|amazon|علی ?اکسپرس|کروم|chrome|مرورگر|سبد|بخر|خرید|سفارش|رزرو|بلیط|بلیت|ثبت ?نام|فرم|پر ?کن|جستجو|جست و جو|سرچ|بگرد|پیدا ?کن|چک ?کن|(?:^| )برو(?: |$)|باز ?کن|وارد|لاگین|دانلود|آپلود|نصب کن|لغو کن|پرداخت|لایک|فالو|کامنت|منتشر|پست ?کن|اضافه ?کن|بفرست|ارسال کن|پیام|ایجنت|\bagent\b|فایل|پوشه|فولدر|\bfolders?\b|\bfiles?\b|add to cart|\bbuy\b|\border\b|\bbook\b|sign ?up|log ?in|search for|\bopen\b|go to)/i;
+    const agNormC = (s) => String(s || "").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[‌-‏]/g, " ").replace(/\s+/g, " ").trim();
     let extSeen = !!document.documentElement.getAttribute("data-suv-agent-ext"), extAck = null;
     window.addEventListener("message", (e) => {
       if (e.source !== window || !e.data || e.data.source !== "suvreno-agent-ext") return;
@@ -725,8 +730,7 @@
           return;
         }
         let code = "";
-        if (dev === "phone_app" && phNative().agentHasToken()) code = "";
-        else { const r = await plusCall({ mode: "agent-pair-create", device: dev === "phone_app" ? "phone" : "web" }, 20000); if (!r || !r.ok) { setNote((r && r.message) || t("اتصال ایجنت برقرار نشد.", "Couldn't connect the agent.")); return; } code = String(r.code || "").replace(/-/g, ""); }
+        { const r = await plusCall({ mode: "agent-pair-create", device: dev === "phone_app" ? "phone" : "web" }, 20000); if (!r || !r.ok) { setNote((r && r.message) || t("اتصال ایجنت برقرار نشد.", "Couldn't connect the agent.")); return; } code = String(r.code || "").replace(/-/g, ""); }
         if (dev === "phone_app") {
           const out = JSON.parse(phNative().agentStart(code, task));
           if (!out.ok) { setNote(out.message || t("شروع نشد.", "Couldn't start.")); btns[1] && (btns[1].disabled = false); return; }
@@ -743,7 +747,7 @@
       const stt = await D.agentState();
       const pair = async () => { const r = await plusCall({ mode: "agent-pair-create", device: "desktop" }, 20000); if (!r || !r.ok) throw new Error((r && r.message) || t("اتصال ایجنت برقرار نشد.", "Couldn't connect the agent.")); return String(r.code || "").replace(/-/g, ""); };
       try {
-        let code = stt && stt.hasToken ? "" : await pair();
+        let code = await pair();   /* همیشه با حسابِ فعلی جفت می‌شود */
         let out = await D.agentStart(code, task);
         if (out && !out.ok && out.needPair && !code) { code = await pair(); out = await D.agentStart(code, task); }
         return out;
@@ -809,7 +813,7 @@
       try {
         if (!findToken()) return false;
         const task = String(text || "").trim();
-        if (task.length < 4 || task.length > 500 || !(AG_LOOKS.test(task) || agChainLooks(task))) return false;
+        if (task.length < 4 || task.length > 500 || !(AG_LOOKS.test(agNormC(task)) || agChainLooks(agNormC(task)))) return false;
         const r = await plusCall({ mode: "plus-intent", text: task, device: agDevice() }, 15000);
         if (!r || !r.ok) return false;
         let route = r.route;
@@ -856,7 +860,7 @@
     function jobCss() {
       if (document.getElementById("jbCss")) return;
       const st = document.createElement("style"); st.id = "jbCss";
-      st.textContent = ".jb-tabs{display:flex;gap:6px;margin:10px 0}.jb-tabs button{flex:1;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.12);color:inherit;border-radius:12px;padding:8px 6px;font:inherit;font-size:13px;cursor:pointer}.jb-tabs button.on{background:rgba(var(--ac1-rgb),.28);border-color:rgba(var(--ac1-rgb),.7);font-weight:700}"
+      st.textContent = ".jb-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.jb-tabs button{flex:1;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.12);color:inherit;border-radius:12px;padding:8px 6px;font:inherit;font-size:13px;cursor:pointer}.jb-tabs button.on{background:rgba(var(--ac1-rgb),.28);border-color:rgba(var(--ac1-rgb),.7);font-weight:700}"
         + ".jb-f{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.12);color:inherit;font:inherit;font-size:14px}textarea.jb-f{min-height:74px;resize:vertical;line-height:1.8}.jb-row{display:flex;gap:8px}.jb-row>*{flex:1;min-width:0}"
         + ".jb-lb{font-size:12.5px;opacity:.8;margin-top:10px;display:block}.jb-it{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px solid rgba(127,127,127,.3);background:rgba(127,127,127,.1);line-height:1.8}.jb-it b{display:block}.jb-bd{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:rgba(127,127,127,.25);margin-inline-start:6px}.jb-bd.ok{background:rgba(46,204,113,.3)}.jb-bd.bad{background:rgba(231,76,60,.3)}"
         + ".jb-b{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;color:#04141a;background:linear-gradient(135deg,rgba(var(--ac1-rgb),1),rgba(var(--ac1-rgb),.8));margin-top:10px}.jb-b.sec{color:inherit;background:rgba(127,127,127,.22);font-weight:500}.jb-b:disabled{opacity:.5}.jb-msg{margin-top:10px;font-size:13px;line-height:1.9}.jb-msg.bad{color:#ff8a7a}.jb-msg.ok{color:#5be39a}.jb-view{white-space:pre-wrap;line-height:2;margin-top:10px;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);font-size:14px;max-height:50vh;overflow:auto}";
@@ -871,7 +875,7 @@
         sh = document.createElement("div"); sh.id = "jbSheet"; sh.className = "ag-ov"; sh.style.display = "none";
         sh.innerHTML = `<div class="ag-box" dir="${isEn() ? "ltr" : "rtl"}"><button type="button" class="ag-x" aria-label="close">×</button><h3>⏰ ${t("کارهای زمان‌بندی‌شده", "Scheduled tasks")}</h3>
           <div class="pp-mut">${t("یک کار با زمان مشخص بده (مثلاً «امشب ساعت ۱۰ از این منابع یک گزارش بساز»). Suvreno سر وقت خودش انجام می‌دهد و نتیجه را اینجا می‌گذارد؛ لازم نیست آنلاین باشی. نتیجه به اپ، چت و (اگر ایمیلت تأیید شده باشد) ایمیلت می‌رسد. اگر سایت وردپرسی‌ات را در تب «سایت من» وصل کنی، می‌توانی انتخاب کنی مستقیم منتشر شود یا اول خودت ببینی. اگر پنل‌ات API دارد، در تب «API پنل‌ها» فقط‌خواندنی وصلش کن تا سر ساعت (حتی وقتی دستگاهت خاموش است) چک شود.", "Give a task with a time. Suvreno runs it on schedule and leaves the result here; you don't need to be online. Results go to the app, chat and (if your email is verified) email. Connect your WordPress site in the My site tab to publish directly or review first. To check a panel that has an API, connect it (read-only) in the Panel APIs tab.")}</div>
-          <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="agents">${t("ایجنت‌ها", "Agents")}</button><button type="button" data-tab="files">${t("فایل‌ها", "Files")}</button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
+          <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="agents">${t("ایجنت‌ها", "Agents")}</button><button type="button" data-tab="resp">${t("پاسخ‌دهنده", "Responder")}<span id="rsBadge"></span></button><button type="button" data-tab="files">${t("فایل‌ها", "Files")}</button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
           <div id="jbBody"></div></div>`;
         sh.addEventListener("click", (e) => {
           if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) { sh.style.display = "none"; return; }
@@ -894,6 +898,7 @@
         if (tab === "api") { const r = await plusCall({ mode: "plus-api-list" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.apiList = r; jbRenderApi(r); return; }
         if (tab === "site") { const r = await plusCall({ mode: "plus-site-get" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.siteType = ""; jbRenderSite(r); return; }
         if (tab === "agents") { const r = await plusCall({ mode: "plus-agent-list" }); if (!r || !r.ok) throw new Error(r && r.message); const old = jbState.ag || {}; jbState.ag = { data: r, draft: old.draft || null }; jbRenderAgents(); return; }
+        if (tab === "resp") { await rsLoad(); rsS().view = null; rsRender(); return; }
         if (tab === "files") { const r = await plusCall({ mode: "plus-doc-list" }); if (!r || !r.ok) throw new Error(r && r.message); jbState.docs = r; jbRenderDocs(); return; }
         if (tab === "me") { const r = await plusCall({ mode: "plus-profile-get" }); if (!r || !r.ok) throw new Error(r && r.message); jbRenderMe(r.profile || {}); return; }
         const r = await plusCall({ mode: "plus-job-list" }); if (!r || !r.ok) throw new Error(r && r.message);
@@ -915,7 +920,7 @@
       const c = await plusCall({ mode: "plus-job-device-run", id }, 20000);
       if (!c || !c.ok) { el.disabled = false; jbMsg((c && c.message) || t("آماده نشد.", "Not ready."), "bad"); return; }
       let code = "";
-      if (!(dev === "phone_app" && phNative().agentHasToken())) {
+      {
         const r = await plusCall({ mode: "agent-pair-create", device: dev === "phone_app" ? "phone" : "web" }, 20000);
         if (!r || !r.ok) { el.disabled = false; jbMsg((r && r.message) || t("اتصال ایجنت برقرار نشد.", "Couldn't connect the agent."), "bad"); return; }
         code = String(r.code || "").replace(/-/g, "");
@@ -1017,6 +1022,9 @@
       monitor: { ic: "🔎", fa: "پایش صفحه", en: "Page watch", d: "هر روز چند صفحه را بررسی می‌کند و تغییرها را گزارش می‌دهد.", de: "Checks a few pages every day and reports changes.", at: "10:00", f: [["urls", "آدرس صفحه‌ها (هر خط یکی، https)", "Page URLs (one per line, https)", "area", "https://example.com/news"], ["what", "دنبال چه تغییری؟ (اختیاری)", "What to look for (optional)", "text", "قیمت جدید"]], perms: "" },
       custom: { ic: "✨", fa: "کار دلخواه", en: "Custom task", d: "کار را خودت بنویس؛ Suvreno آن را به مرحله‌ها می‌شکند و پیش از ساخت نشانت می‌دهد.", de: "Describe the task; Suvreno splits it into steps and shows them before creating.", at: "08:00", f: [["task", "کار روزانه چیست؟", "What should it do every day?", "area", "هر روز آب‌وهوای تهران را چک کن؛ اگر بارانی بود به مامان پیام بده دیرتر می‌آیم"]], perms: "" },
     };
+    const JB_PHONE_TPL = ["weather_alarm", "alarm", "daily_msg"];
+    /* نسخهٔ مایکت/بازار بدون ایجنت گوشی (AGENT_BAZAAR/AGENT_MYKET خاموش): قالب‌های آلارم/پیامک پیشنهاد نشود */
+    function jbStoreNoPhone() { try { return isIap() && !phNative(); } catch { return false; } }
     function jbAgChip(txt) { return `<span class="jb-bd">${esc(txt)}</span>`; }
     function jbRenderDocs() {
       const body = document.getElementById("jbBody"), r = jbState.docs; if (!body || !r) return;
@@ -1067,7 +1075,7 @@
     function jbRenderAgDraft(head) {
       const body = document.getElementById("jbBody"), S = jbState.ag, d = S.draft; if (!body) return;
       if (!d.tpl) {
-        body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="agcancelnew">${t("← برگشت", "← Back")}</button><b style="display:block;margin-top:10px">${t("یک قالب انتخاب کن یا کار دلخواه بنویس", "Pick a template or write a custom task")}</b>` + Object.keys(AGT_UI).map((k) => { const x = AGT_UI[k]; return `<div class="jb-it"><b>${x.ic} ${t(x.fa, x.en)}</b><div class="ag-mut">${t(x.d, x.de)}</div><button type="button" class="jb-b sec" data-jb="agtpl" data-id="${k}">${t("انتخاب", "Choose")}</button></div>`; }).join("");
+        body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="agcancelnew">${t("← برگشت", "← Back")}</button><b style="display:block;margin-top:10px">${t("یک قالب انتخاب کن یا کار دلخواه بنویس", "Pick a template or write a custom task")}</b>` + (jbStoreNoPhone() ? `<div class="jb-it ag-mut">${t("در این نسخه‌ی اپ، کارهای مخصوص گوشی (آلارم، پیامک) در دسترس نیستند؛ آن‌ها فقط در نسخه‌ی سایت Suvreno کار می‌کنند. بقیه‌ی قالب‌ها کامل کار می‌کنند.", "In this store version, phone-only tasks (alarm, SMS) are not available; they work only in the Suvreno site version. All other templates work fully.")}</div>` : "") + Object.keys(AGT_UI).filter((k) => !(jbStoreNoPhone() && JB_PHONE_TPL.indexOf(k) >= 0)).map((k) => { const x = AGT_UI[k]; return `<div class="jb-it"><b>${x.ic} ${t(x.fa, x.en)}</b><div class="ag-mut">${t(x.d, x.de)}</div><button type="button" class="jb-b sec" data-jb="agtpl" data-id="${k}">${t("انتخاب", "Choose")}</button></div>`; }).join("");
         return;
       }
       const x = AGT_UI[d.tpl];
@@ -1229,9 +1237,122 @@
       const r = await window.SuvNative.run({ type: "alarm", hour, minute, label: String(pr.title || "Suvreno").slice(0, 60) });
       jbMsg((r && r.message) || t("آلارم تنظیم نشد.", "The alarm was not set."), r && r.ok ? "ok" : "bad");
     }
+    /* ===== قطعه‌ی ۱۵: ایجنت پاسخ‌دهنده با بات خودِ کاربر ===== */
+    const RS_HELP = {
+      telegram: ["در تلگرام با @BotFather گفتگو کن، /newbot را بزن، اسم بده؛ رشته‌ی توکن را کپی کن.", "In Telegram chat with @BotFather, send /newbot, pick a name; copy the token."],
+      bale: ["در بله با @botfather گفتگو کن، بات بساز و توکن را کپی کن.", "In Bale chat with @botfather, create a bot and copy the token."],
+      soroush: ["در سروش‌پلاس از بات‌ساز رسمی (BotFather سروش‌پلاس) بات بساز و توکن را کپی کن.", "In Soroush Plus create a bot with its official bot maker and copy the token."],
+      rubika: ["در روبیکا با @botfather بات بساز و توکن را کپی کن.", "In Rubika create a bot with @botfather and copy the token."]
+    };
+    const RS_STATUS = { sent: ["ارسال شد ✅", "Sent ✅"], auto_sent: ["خودکار ارسال شد 🤖", "Auto-sent 🤖"], discarded: ["رد شد", "Discarded"], expired: ["منقضی شد", "Expired"], owner: ["نیازمند خودت", "Needs you"], draft: ["پیش‌نویس", "Draft"], failed: ["ارسال نشد ⚠️", "Not sent ⚠️"] };
+    function rsS() { return jbState.rs || (jbState.rs = { data: null, view: null }); }
+    function rsErr(r, fb) { return (r && r.message) || fb || t("انجام نشد؛ دوباره امتحان کن.", "Failed; try again."); }
+    function rsForm(d, edit) {
+      const R = rsS().data || {}, v = d || {}, tones = R.tones || { friendly: "دوستانه", formal: "رسمی", short: "کوتاه" }, plats = R.platforms || { rubika: "روبیکا", telegram: "تلگرام", bale: "بله", soroush: "سروش‌پلاس" };
+      const po = Object.keys(plats).map((k) => `<option value="${esc(k)}" ${v.platform === k ? "selected" : ""}>${esc(plats[k])}</option>`).join("");
+      const to = Object.keys(tones).map((k) => `<option value="${esc(k)}" ${(v.tone || "friendly") === k ? "selected" : ""}>${esc(tones[k])}</option>`).join("");
+      const km = R.knowMax || 8000;
+      return `<button type="button" class="jb-b sec" data-jb="rsback">${t("← برگشت", "← Back")}</button>
+        ${edit ? "" : `<label class="jb-lb">${t("پیام‌رسان", "Messenger")}</label><select class="jb-f" id="rsPl">${po}</select>
+        <div class="ag-mut" id="rsHelp"></div>
+        <label class="jb-lb">${t("توکن بات (فقط برای وصل کردن لازم است؛ رمزنگاری‌شده نگه داشته می‌شود)", "Bot token (encrypted at rest)")}</label><input class="jb-f" id="rsTok" dir="ltr" autocomplete="off" placeholder="123456:ABC...">`}
+        <label class="jb-lb">${t("اسم کسب‌وکار", "Business name")}</label><input class="jb-f" id="rsNm" maxlength="40" value="${esc(v.name || "")}">
+        <label class="jb-lb">${t("درباره‌ی کسب‌وکارت بنویس (چه می‌فروشی، ساعت کاری، آدرس، قوانین ارسال/مرجوعی...)", "Describe your business (what you sell, hours, address, policies...)")}</label><textarea class="jb-f" id="rsBiz" maxlength="1200" style="min-height:120px">${esc(v.biz || "")}</textarea>
+        <label class="jb-lb">${t("لحن پاسخ", "Tone")}</label><select class="jb-f" id="rsTone">${to}</select>
+        <label class="jb-lb">${t("پیام خوش‌آمد (وقتی مشتری /start می‌زند؛ اختیاری)", "Welcome message (on /start; optional)")}</label><input class="jb-f" id="rsGr" maxlength="300" value="${esc(v.greeting || "")}">
+        <label class="jb-lb">${t("اطلاعات بیشتر: لیست قیمت/منو (متن بنویس یا فایل txt/md/csv/json بده؛ تا " + num(km) + " نویسه)", "Extra knowledge: price list/menu (type text or load a txt/md/csv/json file; up to " + num(km) + " chars)")}</label>
+        <textarea class="jb-f" id="rsKn" style="min-height:110px" maxlength="${km}">${esc(v.knowledge || "")}</textarea>
+        <input type="file" id="rsFile" accept=".txt,.md,.csv,.json,text/plain" class="jb-f"><input type="hidden" id="rsKnName" value="${esc(v.knowledgeName || "")}">
+        <div class="ag-mut">${t("ایجنت فقط از همین متن‌ها جواب می‌دهد و چیزی را از خودش نمی‌سازد. اگر جواب را نداند، برای خودت علامت می‌زند.", "The agent only answers from these texts and flags what it cannot answer.")}</div>
+        <button type="button" class="jb-b" data-jb="${edit ? "rssave" : "rscreate"}" data-id="${esc(v.id || "")}">${edit ? t("ذخیره", "Save") : t("ساخت و وصل کردن بات", "Create and connect bot")}</button><div id="jbMsg" class="jb-msg"></div>`;
+    }
+    function rsBind() {
+      const pl = document.getElementById("rsPl"), hp = document.getElementById("rsHelp");
+      const upd = () => { if (pl && hp) { const h = RS_HELP[pl.value]; hp.textContent = h ? t(h[0], h[1]) : ""; } };
+      if (pl) { pl.onchange = upd; upd(); }
+      const f = document.getElementById("rsFile"), kn = document.getElementById("rsKn");
+      if (f && kn) f.onchange = () => {
+        const file = f.files && f.files[0]; if (!file) return;
+        if (file.size > 400000) { jbMsg(t("فایل بزرگ است؛ فقط متن‌های کوچک (لیست قیمت/منو) قابل قبول است.", "File too large; only small text files."), "bad"); return; }
+        const fr = new FileReader();
+        fr.onload = () => { const mx = (rsS().data || {}).knowMax || 8000; let s = String(fr.result || ""); const cut = s.length > mx; s = s.slice(0, mx); kn.value = s; const nm = document.getElementById("rsKnName"); if (nm) nm.value = file.name.slice(0, 80); jbMsg(cut ? t("فایل بلندتر از حد مجاز بود و بریده شد؛ بخش‌های مهم را در ابتدای فایل بگذار.", "File was longer than the limit and was cut.") : t("فایل خوانده شد.", "File loaded."), cut ? "bad" : "ok"); };
+        fr.onerror = () => jbMsg(t("فایل خوانده نشد (فقط فایل متنی).", "Could not read the file (text only)."), "bad");
+        fr.readAsText(file);
+      };
+    }
+    function rsCollect() {
+      const g = (i) => String((document.getElementById(i) || {}).value || "");
+      return { platform: g("rsPl"), token: g("rsTok").trim(), name: g("rsNm").trim(), biz: g("rsBiz").trim(), tone: g("rsTone"), greeting: g("rsGr").trim(), knowledge: g("rsKn"), knowledgeName: g("rsKnName") };
+    }
+    function rsRender() {
+      const body = document.getElementById("jbBody"), S = rsS(), r = S.data, v = S.view; if (!body || !r) return;
+      const head = `<div class="pp-mut">${t("با بات خودت در روبیکا، تلگرام، بله یا سروش‌پلاس، به پیام مشتری‌ها (فقط چت خصوصی) پاسخ پیشنهادی بساز. هر پاسخ اول به تو می‌رسد و با تأیید تو ارسال می‌شود؛ بعد از چند پاسخ تأییدشده می‌توانی ارسال خودکار را روشن کنی. پیام مشتری‌ها فقط " + num(r.keepDays || 14) + " روز نگه داشته می‌شود.", "Reply to customers' private messages through your own bot. Every reply reaches you first; auto-send can be enabled after a few approvals. Customer messages are kept " + (r.keepDays || 14) + " days.")}</div>`;
+      if (r.needPlan) { body.innerHTML = `${head}<div class="jb-it"><b>🔒 ${t("ایجنت پاسخ‌دهنده فقط در پلن‌های پولی است", "Responder agents need a paid plan")}</b><button type="button" class="jb-b" data-jb="agbuy">${t("دیدن پلن‌ها و خرید", "See plans")}</button></div>`; return; }
+      if (r.keyOk === false) { body.innerHTML = `${head}<div class="jb-msg bad">${t("کلید رمزنگاری سرور تنظیم نشده؛ به پشتیبانی خبر بده.", "Server encryption key is not set; contact support.")}</div>`; return; }
+      if (v && v.mode === "new") { body.innerHTML = head + rsForm({}, false); rsBind(); return; }
+      if (v && v.mode === "edit") { const a = (r.items || []).find((x) => x.id === v.id); if (a) { body.innerHTML = head + rsForm(a, true); rsBind(); return; } }
+      if (v && v.mode === "inbox") { rsRenderInbox(head); return; }
+      const cards = (r.items || []).map((a) => {
+        const st = a.enabled ? `<span class="jb-bd ok">${t("فعال", "Active")}</span>` : `<span class="jb-bd bad">${t("متوقف", "Paused")}</span>`;
+        return `<div class="jb-it"><b>🤖 ${esc(a.name)} ${st}${a.pending ? `<span class="jb-bd bad">${num(a.pending)} ${t("منتظر تو", "waiting")}</span>` : ""}</b>
+          <div class="ag-mut">${esc(a.platformFa)}${a.botName ? " · @" + esc(a.botName) : ""} · ${t("امروز", "Today")}: ${num(a.usedToday)}/${num(a.dailyCap)}</div>
+          ${a.lastError ? `<div class="ag-mut">⚠️ ${esc(a.lastError)}</div>` : ""}
+          <label class="jb-lb" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-jb="rsauto" data-id="${esc(a.id)}" ${a.auto ? "checked" : ""}> ${t("ارسال خودکار پاسخ‌های مطمئن", "Auto-send confident replies")}</label>
+          <div class="ag-mut">${a.auto ? (a.autoActive ? t("فعال است؛ پاسخ مشکوک یا بی‌اطمینان باز هم برای تو می‌ماند.", "Active; doubtful replies still wait for you.") : t("روشن شد؛ بعد از " + num(r.autoAfter) + " پاسخ تأییدشده فعال می‌شود (تا الان " + num(a.approved) + ").", "On; activates after " + r.autoAfter + " approved replies (now " + a.approved + ").")) : t("خاموش: هر پاسخ قبل از ارسال تأیید تو را می‌خواهد.", "Off: every reply needs your approval.")}</div>
+          <div class="jb-row" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="jb-b" data-jb="rsopen" data-id="${esc(a.id)}">📥 ${t("صندوق", "Inbox")}</button><button type="button" class="jb-b sec" data-jb="rsedit" data-id="${esc(a.id)}">${t("ویرایش", "Edit")}</button>${a.enabled ? `<button type="button" class="jb-b sec" data-jb="rspause" data-id="${esc(a.id)}">⏹ ${t("توقف", "Pause")}</button>` : `<button type="button" class="jb-b sec" data-jb="rsresume" data-id="${esc(a.id)}">▶ ${t("ادامه", "Resume")}</button>`}<button type="button" class="jb-b sec" data-jb="rsrehook" data-id="${esc(a.id)}">🔗 ${t("وصل‌کردن دوباره", "Reconnect")}</button><button type="button" class="jb-b sec" data-jb="rsdel" data-id="${esc(a.id)}">🗑 ${t("حذف", "Delete")}</button></div></div>`;
+      }).join("");
+      const can = (r.count || 0) < (r.max || 0);
+      body.innerHTML = `${head}<div class="ag-mut" style="margin-top:6px">${t("سطح تو: ", "Your tier: ")}${esc(r.tierLabel || "")} · ${num(r.count || 0)}/${num(r.max || 0)}</div>${cards || `<div class="jb-it ag-mut">${t("هنوز پاسخ‌دهنده‌ای نساخته‌ای.", "No responders yet.")}</div>`}${can ? `<button type="button" class="jb-b" data-jb="rsnew">＋ ${t("پاسخ‌دهنده‌ی جدید", "New responder")}</button>` : `<div class="jb-it ag-mut">${t("به سقف این سطح رسیده‌ای.", "You reached this tier's limit.")}</div>`}<div id="jbMsg" class="jb-msg"></div>`;
+    }
+    function rsRenderInbox(head) {
+      const body = document.getElementById("jbBody"), S = rsS(), v = S.view, a = (S.data.items || []).find((x) => x.id === v.id); if (!body || !a) return;
+      const hist = v.filter === "history", items = v.items || [];
+      const rows = items.map((m) => {
+        const stt = RS_STATUS[m.status] || [m.status, m.status];
+        const flags = (m.flags || []).map((f) => `<span class="jb-bd bad">${esc(f)}</span>`).join("");
+        if (hist) return `<div class="jb-it"><div class="ag-mut">${esc(m.atText)} · ${esc(m.name || "…" + m.chat)} <span class="jb-bd">${t(stt[0], stt[1])}</span></div><div style="white-space:pre-wrap">${esc(m.text)}</div>${m.reply ? `<div class="ag-mut" style="white-space:pre-wrap">↩ ${esc(m.reply)}</div>` : ""}</div>`;
+        return `<div class="jb-it"><div class="ag-mut">${esc(m.atText)} · ${esc(m.name || "…" + m.chat)}</div><div style="white-space:pre-wrap">${esc(m.text)}</div>
+          ${m.needsOwner ? `<div class="jb-msg bad">${t("این مورد نیاز به خودت دارد", "This one needs you")}${m.note ? ": " + esc(m.note) : ""}</div>` : ""}${flags}
+          <label class="jb-lb">${t("پاسخ (قابل ویرایش)", "Reply (editable)")}</label><textarea class="jb-f" id="rsT_${esc(m.id)}" style="min-height:90px">${esc(m.draft)}</textarea>
+          <div class="jb-row" style="display:flex;gap:6px"><button type="button" class="jb-b" data-jb="rssend" data-id="${esc(m.id)}">✅ ${t("ارسال", "Send")}</button><button type="button" class="jb-b sec" data-jb="rsdiscard" data-id="${esc(m.id)}">${t("رد کردن", "Discard")}</button></div></div>`;
+      }).join("");
+      body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="rsback">${t("← برگشت", "← Back")}</button> <button type="button" class="jb-b sec" data-jb="${hist ? "rsopen" : "rshist"}" data-id="${esc(a.id)}">${hist ? t("پیش‌نویس‌های منتظر", "Pending") : t("تاریخچه", "History")}</button><b style="display:block;margin-top:10px">${esc(a.name)}</b>${rows || `<div class="jb-it ag-mut">${hist ? t("هنوز چیزی نیست.", "Nothing yet.") : t("پیش‌نویسی منتظر نیست.", "No pending drafts.")}</div>`}<div id="jbMsg" class="jb-msg"></div>`;
+    }
+    async function rsLoad() { const r = await plusCall({ mode: "plus-resp-list" }); if (!r || !r.ok) throw new Error(rsErr(r)); rsS().data = r; }
+    async function rsInboxLoad(id, filter) { const r = await plusCall({ mode: "plus-resp-inbox", id, filter }); if (!r || !r.ok) { jbMsg(rsErr(r), "bad"); return; } rsS().view = { mode: "inbox", id, filter, items: r.items || [] }; rsRender(); }
+    async function rsAction(el, a, id) {
+      const S = rsS();
+      if (a === "rsnew") { S.view = { mode: "new" }; rsRender(); return; }
+      if (a === "rsback") { S.view = null; await rsLoad(); rsRender(); return; }
+      if (a === "rsedit") { S.view = { mode: "edit", id }; rsRender(); return; }
+      if (a === "rsopen") { await rsInboxLoad(id, "pending"); return; }
+      if (a === "rshist") { await rsInboxLoad(id, "history"); return; }
+      if (a === "rscreate" || a === "rssave") {
+        const p = rsCollect(); el.disabled = true; jbMsg(a === "rscreate" ? t("در حال وصل کردن بات…", "Connecting bot…") : t("در حال ذخیره…", "Saving…"));
+        const r = await plusCall(a === "rscreate" ? { mode: "plus-resp-create", ...p } : { mode: "plus-resp-update", id, action: "edit", name: p.name, biz: p.biz, tone: p.tone, greeting: p.greeting, knowledge: p.knowledge, knowledgeName: p.knowledgeName }, 45000);
+        el.disabled = false; if (!r || !r.ok) { jbMsg(rsErr(r), "bad"); return; }
+        S.view = null; await rsLoad(); rsRender(); jbMsg(r.note || t("انجام شد ✅ حالا به بات خودت پیام بده و امتحان کن.", "Done ✅ Message your bot to try it."), "ok"); return;
+      }
+      if (a === "rsauto") { const r = await plusCall({ mode: "plus-resp-update", id, action: "auto", value: !!el.checked }); await rsLoad(); rsRender(); jbMsg(rsErr(r, ""), r && r.ok ? "ok" : "bad"); if (r && r.ok) jbMsg(r.note || "", "ok"); return; }
+      if (a === "rspause" || a === "rsresume" || a === "rsrehook") {
+        el.disabled = true; const r = await plusCall({ mode: "plus-resp-update", id, action: a === "rspause" ? "pause" : a === "rsresume" ? "resume" : "rehook" }, 30000);
+        await rsLoad(); rsRender(); jbMsg(r && r.ok ? (r.note || t("انجام شد.", "Done.")) : rsErr(r), r && r.ok ? "ok" : "bad"); return;
+      }
+      if (a === "rsdel") {
+        if (el.getAttribute("data-sure") !== "1") { el.setAttribute("data-sure", "1"); el.textContent = t("مطمئنی؟ دوباره بزن", "Sure? Tap again"); return; }
+        const r = await plusCall({ mode: "plus-resp-delete", id }, 30000); await rsLoad(); rsRender(); jbMsg(r && r.ok ? (r.note || t("حذف شد.", "Deleted.")) : rsErr(r), r && r.ok ? "ok" : "bad"); return;
+      }
+      if (a === "rssend" || a === "rsdiscard") {
+        const ta = document.getElementById("rsT_" + id), text = ta ? ta.value : ""; el.disabled = true;
+        const r = await plusCall({ mode: "plus-resp-decide", id, action: a === "rssend" ? "send" : "discard", text }, 30000);
+        el.disabled = false; if (!r || !r.ok) { jbMsg(rsErr(r), "bad"); return; }
+        const v = S.view; await rsLoad(); await rsInboxLoad(v.id, v.filter); jbMsg(a === "rssend" ? t("ارسال شد ✅", "Sent ✅") : t("رد شد.", "Discarded."), "ok"); return;
+      }
+    }
     async function jbAction(el) {
       const a = el.getAttribute("data-jb"), id = el.getAttribute("data-id");
       try {
+        if (a.slice(0, 2) === "rs" && a !== "rsx") { await rsAction(el, a, id); return; }
         if (a === "parse") {
           const text = (document.getElementById("jbText") || {}).value || ""; el.disabled = true; jbMsg(t("در حال فهمیدن…", "Working…"));
           const r = await plusCall({ mode: "plus-job-parse", text }, 25000); el.disabled = false;
@@ -1393,7 +1514,7 @@
         <div id="ppPromo"></div>
         <div class="pp-plans" id="ppPlans"></div>
         <div id="ppPackSec"></div>
-        <table><thead><tr><th></th><th>${t("رایگان", "Free")}</th><th class="st">Start</th><th class="pl">Plus</th></tr></thead><tbody id="ppRows"></tbody></table>
+        <table><thead><tr><th></th><th>${t("رایگان", "Free")}</th><th class="st">Start</th><th class="pl">Plus</th><th class="mo">Moon</th></tr></thead><tbody id="ppRows"></tbody></table>
         <div id="ppCompare"></div>
         <div id="ppExtra"></div>
         <div id="ppAcct"></div>
@@ -1418,11 +1539,12 @@
     }
     function btnLabel(key) {
       const P = plansOf()[key];
-      const short = key === "p7" ? "Start" : "Plus";
+      const short = key === "p7" ? "Start" : key === "p30" ? "Plus Moon" : "Plus";
       if (!isPlus() || state.planKey === "pk") return t("خرید " + short, "Buy " + short);
       if (state.planKey === key) return t("تمدید " + short, "Renew " + short);
-      if (key === "p14") return t("ارتقا به Plus", "Upgrade to Plus");
-      return t("افزودن " + num(P.days) + " روز (Start)", "Add " + P.days + " days (Start)");
+      if (key === "p14" && state.planKey === "p7") return t("ارتقا به Plus", "Upgrade to Plus");
+      if (key === "p30" && (state.planKey === "p7" || state.planKey === "p14")) return t("ارتقا به Plus Moon", "Upgrade to Plus Moon");
+      return t("افزودن " + num(P.days) + " روز (" + short + ")", "Add " + P.days + " days (" + short + ")");
     }
     function planCard(key, best) {
       const P = plansOf()[key], L = P.limits || {}, F = state.features || {};
@@ -1453,15 +1575,17 @@
       ];
       const tag = key === "p7"
         ? t("مناسب کسانی که می‌خوان امکانات پیشرفته‌ی Suvreno رو با هزینه‌ی کمتر تجربه کنن.", "For people who want to try Suvreno's advanced features at a lower cost.")
-        : t("سقف‌های بالاتر، حافظه‌ی بیشتر و تصویرهای پریمیوم بیشتر برای استفاده‌ی جدی‌تر.", "Higher limits, more memory and more premium images for heavier use.");
+        : key === "p30"
+          ? t("یک ماه کامل با سقف‌ها، اعتبار و تصویرهای پریمیوم بیشتر از Plus؛ برای کسی که نمی‌خواد هر دو هفته تمدید کنه.", "A full month with higher limits, more credit and more premium images than Plus, so you don't renew every two weeks.")
+          : t("سقف‌های بالاتر، حافظه‌ی بیشتر و تصویرهای پریمیوم بیشتر برای استفاده‌ی جدی‌تر.", "Higher limits, more memory and more premium images for heavier use.");
       const cheaper = best && perDay(plansOf().p14) < perDay(plansOf().p7);
-      return `<div class="pp-plan${best ? " best" : ""}">${cheaper ? `<span class="pp-badge">${t("ارزان‌تر در هر روز", "Cheaper per day")}</span>` : ""}
+      return `<div class="pp-plan${best ? " best" : ""}">${cheaper ? `<span class="pp-badge">${t("ارزان‌تر در هر روز", "Cheaper per day")}</span>` : key === "p30" ? `<span class="pp-badge">${t("ماهانه", "Monthly")}</span>` : ""}
         <div class="pp-pn">${esc(P.name)}</div>
         ${(() => { const pm = promoFor(key); return pm ? `<div class="pp-pp"><span class="pp-old">${num(pm.base)}</span><b>${num(pm.price)}</b> <span>${t("تومان", "Toman")}</span></div><div class="pp-off">${esc(pm.label)} · ${t(num(pm.percent) + "٪ تخفیف", pm.percent + "% off")}</div>` : `<div class="pp-pp"><b>${num(P.price)}</b> <span>${t("تومان", "Toman")}</span></div>`; })()}
         <div class="pp-pd">${t(num(P.days) + " روزه · حدود " + num(perDay(P)) + " تومان در روز", P.days + " days · ≈ " + num(perDay(P)) + " Toman/day")}</div>
         <div class="pp-pt">${tag}</div>
         <ul class="pp-fe">${(featsC || feats).map((f) => `<li>✓ ${f}</li>`).join("")}</ul>
-        <button class="pp-pay${best ? "" : " alt"}" type="button" data-plan="${key}" id="${key === "p7" ? "ppPay7" : "ppPay"}">${btnLabel(key)}</button></div>`;
+        <button class="pp-pay${best ? "" : " alt"}" type="button" data-plan="${key}" id="${key === "p7" ? "ppPay7" : key === "p30" ? "ppPay30" : "ppPay"}">${btnLabel(key)}</button></div>`;
     }
 function packCard(K) {
       const C = state.costs || {}, PP = state.packPlan || {}, L = PP.limits || {}, chat = Math.max(1, Number(C.chat) || 120);
@@ -1491,11 +1615,11 @@ function packCard(K) {
     }
     function fillPage() {
       page.dir = isEn() ? "ltr" : "rtl";
-      page.querySelector("#ppPlans").innerHTML = planCard("p7", false) + planCard("p14", true);
+      page.querySelector("#ppPlans").innerHTML = planCard("p7", false) + planCard("p14", true) + planCard("p30", false);
       fillPacks();
       page.querySelector("#ppPayNote").innerHTML = payNote();
       renderOrderBanner();
-      page.querySelector("#ppRows").innerHTML = rows().map((r) => `<tr><td>${r[0]}</td><td class="fr">${r[1]}</td><td class="st">${r[2]}</td><td class="pl">${r[3]}</td></tr>`).join("");
+      page.querySelector("#ppRows").innerHTML = rows().map((r) => `<tr><td>${r[0]}</td><td class="fr">${r[1]}</td><td class="st">${r[2]}</td><td class="pl">${r[3]}</td><td class="mo">${r[4]}</td></tr>`).join("");
       const s = page.querySelector("#ppStatus");
       if (isPlus()) {
         const d = Math.max(1, Math.ceil((state.expiresAt - Date.now()) / 864e5));
@@ -1589,9 +1713,9 @@ function packCard(K) {
     const iapName = () => iapStore() === "bazaar" ? t("بازار", "Bazaar") : t("مایکت", "Myket");
     const iapBuy = (sku, payload) => { const n = window.SuvrenoNative, st = iapStore(); return st === "bazaar" ? n.bazaarPurchase(sku, payload) : n.myketPurchase(sku, payload); };
     const iapConsume = (tok) => { try { const n = window.SuvrenoNative, st = iapStore(); if (st === "bazaar") n.bazaarConsume && n.bazaarConsume(tok); else n.myketConsume && n.myketConsume(tok); } catch {} };
-    const MYKET_SKU_BASE = { p7: "suvreno_start", p14: "suvreno_plus" };
+    const MYKET_SKU_BASE = { p7: "suvreno_start", p14: "suvreno_plus", p30: "suvreno_plus_moon" }; // p30: باید با MYKET_SKU_P30 در Worker و شناسه‌ی محصول پنل مایکت یکی باشه
     /* بازار: محصول «suvreno_start» در پنل بازار به‌اشتباه «اشتراک مدت‌دار» ساخته شده و قابل حذف نیست؛ پس برای Start در بازار شناسه‌ی «یک‌بار خرید»ِ جدید استفاده می‌شود */
-    const iapSkus = () => (iapStore() === "bazaar" ? { p7: "suvreno_start_7d", p14: "suvreno_plus" } : MYKET_SKU_BASE);
+    const iapSkus = () => (iapStore() === "bazaar" ? { p7: "suvreno_start_7d", p14: "suvreno_plus", p30: "suvreno_plus_moon" } : MYKET_SKU_BASE);
     const MYKET_PACK_SKU = { c5: "suvreno_credit_c5", c10: "suvreno_credit_c10", c20: "suvreno_credit_c20" }; // باید با شناسه‌ی محصولات پنل مایکت و Secretهای MYKET_SKU_C5/C10/C20 یکی باشه
     const faToEn = (s) => String(s || "").replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
     const fmtCard = (n) => String(n || "").replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ").trim();
@@ -1729,7 +1853,7 @@ function packCard(K) {
     let paying = false;
     async function pay(planArg) {
       const isPk = packList().some((k) => k.key === planArg);
-      const plan = isPk ? String(planArg) : planArg === "p7" ? "p7" : "p14"; // فقط کلید پلن/بسته فرستاده می‌شه؛ قیمت و مدت همیشه در Worker تعیین می‌شن
+      const plan = isPk ? String(planArg) : planArg === "p7" ? "p7" : planArg === "p30" ? "p30" : "p14"; // فقط کلید پلن/بسته فرستاده می‌شه؛ قیمت و مدت همیشه در Worker تعیین می‌شن
       const b = page.querySelector('button[data-plan="' + plan + '"]');
       if (paying || !b) return;
       if (!findToken()) {
@@ -1754,7 +1878,7 @@ function packCard(K) {
        پلن فقط وقتی فعال می‌شه که Worker از سرور مایکت تأیید بگیره؛ توکنِ تأییدنشده در حافظه می‌مونه و دوباره تلاش می‌شه. */
     const MYKET_PENDING = "SUV_MYKET_PENDING";
     const myketPackOf = (sku) => { for (const k in MYKET_PACK_SKU) if (MYKET_PACK_SKU[k] === sku) return k; return ""; };
-    const myketPlanOf = (sku) => { const m = iapSkus(); return sku === m.p7 ? "p7" : sku === m.p14 ? "p14" : ""; };
+    const myketPlanOf = (sku) => { const m = iapSkus(); return sku === m.p7 ? "p7" : sku === m.p14 ? "p14" : sku === m.p30 ? "p30" : ""; };
     const getPending = () => { try { const v = JSON.parse(localStorage.getItem(MYKET_PENDING) || "null"); return v && v.sku && v.token ? v : null; } catch { return null; } };
     const setPending = (v) => { try { v ? localStorage.setItem(MYKET_PENDING, JSON.stringify(v)) : localStorage.removeItem(MYKET_PENDING); } catch {} };
     let myketVerifying = false, myketTimer = 0;
@@ -1835,7 +1959,7 @@ function packCard(K) {
       ["📸 عکس واقعی از اینترنت و ساخت تصویر با سقف خیلی بیشتر؛ همه‌ش با اشتراک <b>Start</b> یا <b>Plus</b>.", "📸 Far higher limits for web photos and image creation with <b>Start</b> or <b>Plus</b>."],
       ["💬 دیگه نگران تموم شدن پیام‌های امروز نباش؛ با <b>Plus</b> سقف پیام چند برابره.", "💬 Stop worrying about today's messages running out; <b>Plus</b> multiplies your limit."],
       ["🚀 فقط ۷ روز <b>Start</b> هم حس‌وحال Suvreno رو عوض می‌کنه؛ امتحانش کن!", "🚀 Even 7 days of <b>Start</b> changes how Suvreno feels; give it a try!"],
-      ["🎁 دوستت رو دعوت کن؛ هر دو نفرتون ۲۴ ساعت اشتراک Start هدیه می‌گیرید (از «تنظیمات»).", "🎁 Invite a friend; you both get 24 hours of Start free (see Settings)."]
+      ["🎁 دوستت رو دعوت کن؛ هر دو نفرتون ۲۰۰ اعتبار هدیه می‌گیرید (از «تنظیمات»).", "🎁 Invite a friend; you both get 200 free credits (see Settings)."]
     ];
     function pickAd(list, skipRef) {
       let i = 0;
@@ -1926,6 +2050,7 @@ function packCard(K) {
     let searching = false;
     const STRAY = /^\s*(در حال جست‌?وجو\.*|Searching\.*)\s*$/;
     function labelRows() {
+      if (window.SuvThink) return;
       if (!searching && !document.querySelector(".plus-search-label")) return;
       document.querySelectorAll(".am-thinking-row").forEach((row) => {
         const has = row.querySelector(".plus-search-label");
@@ -1933,7 +2058,7 @@ function packCard(K) {
         if (!searching && has) has.remove();
       });
     }
-    function setSearching(v) { searching = v; labelRows(); }
+    function setSearching(v) { searching = v; if (window.SuvThink) { window.SuvThink.search(v); return; } labelRows(); }
     const msgs = document.getElementById("messages");
     if (msgs) {
       new MutationObserver((muts) => {
@@ -1973,38 +2098,8 @@ function packCard(K) {
     }
 
 
-    /* ---------- «چشیدن»: پاسخ پریمیومِ اختیاری (فقط کاربر واردشده‌ی بدون اشتراک؛ پیش‌فرض خاموش) ----------
-       دستی روشن می‌شود و فقط برای «همین یک پیام» اعمال می‌شود (بعد از ارسال خودکار خاموش می‌شود)؛ پیام عادی هرگز از سهمیه کم نمی‌کند.
-       سهمیه و ریست هفتگی را Worker تعیین می‌کند (state.taste از plus-status). */
-    let tasteOn = false;
-    const tInfo = () => (state.taste && typeof state.taste === "object") ? state.taste : null;
-    const tasteAvail = () => !!(findToken() && !isPlus() && tInfo() && tInfo().enabled);
-    const tasteLeft = () => (tasteAvail() ? Math.max(0, Number(tInfo().left) || 0) : 0);
-    function tasteResetText() {
-      const r = tInfo() && Number(tInfo().resetAt); if (!r) return "";
-      const ms = Math.max(0, r - Date.now()), d = Math.floor(ms / 864e5), h = Math.max(1, Math.ceil((ms % 864e5) / 36e5));
-      return d > 0 ? t(num(d) + " روز و " + num(h) + " ساعت دیگر", d + "d " + h + "h from now") : t(num(h) + " ساعت دیگر", h + "h from now");
-    }
-    function renderTaste() {
-      try {
-        let b = document.getElementById("tasteBtn");
-        if (!tasteAvail()) { if (b) b.remove(); tasteOn = false; return; }
-        if (!b) {
-          const plus = document.getElementById("composerPlusBtn"); if (!plus || !plus.parentNode) return;
-          b = document.createElement("button"); b.id = "tasteBtn"; b.type = "button"; b.className = "round-action taste-btn";
-          b.innerHTML = '<span class="taste-ic">✨</span><span class="taste-n"></span>';
-          plus.after(b);
-          b.addEventListener("click", onTasteClick);
-        }
-        const left = tasteLeft(), max = Number(tInfo().max) || 3;
-        b.querySelector(".taste-n").textContent = num(left) + "/" + num(max);
-        b.classList.toggle("off", left <= 0); b.classList.toggle("on", tasteOn && left > 0);
-        b.setAttribute("aria-pressed", String(tasteOn && left > 0));
-        b.title = left > 0 ? t("پاسخ چشیدن / عمیق (" + num(left) + " از " + num(max) + " این هفته)", "Taste / deep answer (" + left + " of " + max + " this week)")
-                           : t("سهمیه‌ی چشیدن تموم شد؛ ریست: " + tasteResetText(), "Taste quota used; resets " + tasteResetText());
-      } catch {}
-    }
-    function tasteSheet(msg, withPlans) {
+    /* پنجرهٔ کوچکِ پیشنهاد پلن (برای تست رایگان Reason و ...) */
+    function planSheet(msg, withPlans) {
       try {
         if (document.querySelector(".plus-sheet")) return;
         const s = document.createElement("div"); s.className = "plus-sheet"; s.dir = isEn() ? "ltr" : "rtl";
@@ -2013,17 +2108,6 @@ function packCard(K) {
         s.addEventListener("click", (e) => { const a = e.target && e.target.getAttribute && e.target.getAttribute("data-a"); if (a === "go") { s.remove(); openPage(); } else if (a === "x") s.remove(); });
         setTimeout(() => { try { s.remove(); } catch {} }, 20000);
       } catch {}
-    }
-    function onTasteClick() {
-      const left = tasteLeft(), max = Number((tInfo() || {}).max) || 3;
-      if (left <= 0) {
-        // پیشنهاد خرید: openPage خودش مسیر پرداختِ درست را نشان می‌دهد (اپ مایکت: فقط درگاه مایکت؛ وب: روش‌های وب)
-        tasteSheet(t("سهمیه‌ی «چشیدن» این هفته‌ات (" + num(max) + " از " + num(max) + ") تموم شده و " + tasteResetText() + " دوباره پر می‌شه. برای پاسخ‌های پریمیوم بدون محدودیتِ هفتگی، پلن‌ها و بسته‌های اعتبار رو ببین.", "Your weekly taste quota is used up and refills " + tasteResetText() + ". See plans and credit packs for premium answers without the weekly limit."), true);
-        return;
-      }
-      tasteOn = !tasteOn; renderTaste();
-      toast(tasteOn ? t("✨ پاسخ چشیدن برای پیام بعدی روشنه (یک بار مصرف از " + num(left) + " سهمیه‌ی باقی‌مانده)", "✨ Taste answer is on for your next message (uses 1 of " + left + " remaining)")
-                    : t("پاسخ چشیدن خاموش شد؛ چیزی از سهمیه کم نشد.", "Taste answer is off; nothing was used."), 3200);
     }
     /* برچسب زیر پاسخ: فقط وقتی Worker اعلام کرده همین مسیر/مدل واقعاً اجرا شده */
     function queueTag(label, tier) {
@@ -2041,12 +2125,10 @@ function packCard(K) {
         }, 150);
       } catch {}
     }
-    function tasteApply(info) { if (info && typeof info === "object") { state.taste = { ...(state.taste || {}), ...info }; try { localStorage.setItem("SUV_PLUS_STATE", JSON.stringify(state)); } catch {} renderTaste(); } }
     try {
       const st = document.createElement("style");
-      st.textContent = ".taste-btn{position:relative;font-size:calc(19px * var(--fs,1));flex:0 0 50px}.taste-btn .taste-n{position:absolute;bottom:2px;left:0;right:0;font-size:9px;line-height:1;text-align:center;opacity:.8}.taste-btn.on{background:linear-gradient(135deg,rgba(var(--ac1-rgb),.30),rgba(var(--ac3-rgb),.34),rgba(var(--ac2-rgb),.26));border-color:rgba(var(--ac3-rgb),.65);box-shadow:0 0 14px rgba(var(--ac3-rgb),.45)}.taste-btn.off{opacity:.5}.am-eng-tag{margin-top:4px;font-size:calc(11px * var(--fs,1));color:var(--ac-soft);opacity:.9}.am-eng-tag.taste{color:var(--ac-soft)}";
+      st.textContent = ".am-eng-tag{margin-top:4px;font-size:calc(11px * var(--fs,1));color:var(--ac-soft);opacity:.9}";
       document.head.appendChild(st);
-      setTimeout(renderTaste, 1200); setInterval(renderTaste, 15000);
     } catch {}
 
     /* ---------- انتخابگر سطح مدل: Suvreno Nova / Nova Reason / Nova Max ----------
@@ -2083,8 +2165,8 @@ function packCard(K) {
         if (lvSel !== "nova" && !(cur && (cur.state === "open" || cur.state === "trial"))) lvSel = "nova";
         if (!b) {
           const plus = document.getElementById("composerPlusBtn"); if (!plus || !plus.parentNode) return;
-          b = document.createElement("button"); b.id = "lvBtn"; b.type = "button"; b.className = "round-action lv-btn";
-          b.innerHTML = '<span class="lv-ic">🧠</span><span class="lv-n"></span>';
+          b = document.createElement("button"); b.id = "lvBtn"; b.type = "button"; b.className = "lv-btn";
+          b.innerHTML = '<span class="lv-ic">🧠</span><span class="lv-n"></span><span class="lv-ch">▾</span>';
           plus.after(b); b.addEventListener("click", lvSheet);
         }
         b.querySelector(".lv-n").textContent = LV_SHORT[lvSel];
@@ -2145,7 +2227,16 @@ function packCard(K) {
     }
     try {
       const st = document.createElement("style");
-      st.textContent = ".lv-btn{position:relative;font-size:calc(19px * var(--fs,1));flex:0 0 50px}.lv-btn .lv-n{position:absolute;bottom:2px;left:0;right:0;font-size:8.5px;line-height:1;text-align:center;opacity:.85}.lv-btn.on{background:linear-gradient(135deg,rgba(var(--ac1-rgb),.30),rgba(var(--ac3-rgb),.34),rgba(var(--ac2-rgb),.26));border-color:rgba(var(--ac3-rgb),.65)}" +
+      st.textContent = /* دکمهٔ مدل: فقط وقتی نوار پیام «باز» است نشان داده می‌شود و زیر کادر متن می‌نشیند (مثل اپ Claude) */
+        ".composer .lv-btn{display:none}" +
+        ".composer.am-open .lv-btn{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--btn-border);background:var(--btn-bg);color:var(--btn-text);font:inherit;font-size:calc(14px * var(--fs,1));font-weight:600;white-space:nowrap;flex:0 0 auto;-webkit-tap-highlight-color:transparent}" +
+        ".lv-btn .lv-ic{font-size:calc(16px * var(--fs,1))}.lv-btn .lv-ch{font-size:calc(11px * var(--fs,1));opacity:.7}" +
+        ".lv-btn.on{background:linear-gradient(135deg,rgba(var(--ac1-rgb),.30),rgba(var(--ac3-rgb),.34),rgba(var(--ac2-rgb),.26));border-color:rgba(var(--ac3-rgb),.65)}" +
+        ".composer.am-open{flex-wrap:wrap;align-items:center;row-gap:4px;padding:8px 10px;border-radius:28px}" +
+        ".composer.am-open #messageInput{order:0;flex:1 1 100%;width:100%;min-height:50px;padding:10px 12px 4px}" +
+        ".composer.am-open .am-att-strip{order:-1;flex:1 1 100%}" +
+        ".composer.am-open .send-btn{order:1;margin-inline-end:auto}.composer.am-open .lv-btn{order:2}.composer.am-open #composerPlusBtn{order:3}" +
+        "html.am-cmp-open .composer-menu,html.am-cmp-open .prompt-library-menu{bottom:calc(var(--composer-h,100px) - 2px)}" +
         ".lv-sheet{position:fixed;left:0;right:0;bottom:0;z-index:99998;padding:14px 14px 18px;background:#0d1730!important;color:#fff!important;border-top:1px solid rgba(var(--ac3-rgb),.5);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);max-height:82vh;overflow-y:auto;font-family:inherit}" +
         ".lv-sheet .lv-h{font-weight:700;font-size:calc(15px * var(--fs,1));text-align:center;margin-bottom:10px}" +
         ".lv-sheet .lv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 8px;padding:11px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff!important;font-family:inherit;text-align:start;cursor:pointer}" +
@@ -2156,12 +2247,27 @@ function packCard(K) {
       setTimeout(renderLv, 1300); setInterval(renderLv, 15000);
     } catch {}
 
+    /* ---------- نوار پیام «بسته/باز»: باز = فوکوس، متن نوشته‌شده، فایل پیوست، منوی ＋ یا برگهٔ انتخاب مدل ---------- */
+    function cmpSync() {
+      try {
+        const c = document.querySelector(".composer"); if (!c) return;
+        const ta = document.getElementById("messageInput"), menu = document.getElementById("composerMenu"), lib = document.getElementById("promptLibraryMenu");
+        const open = !!((ta && (document.activeElement === ta || ta.value.trim())) || c.matches(":focus-within") || document.getElementById("lvSheet") || document.getElementById("amAttStrip") || (menu && menu.classList.contains("show")) || (lib && lib.classList.contains("show")));
+        if (c.classList.contains("am-open") !== open) { c.classList.toggle("am-open", open); document.documentElement.classList.toggle("am-cmp-open", open); }
+      } catch {}
+    }
+    try {
+      ["focusin", "input", "click", "keyup"].forEach((ev) => document.addEventListener(ev, () => setTimeout(cmpSync, 0), true));
+      document.addEventListener("focusout", () => setTimeout(cmpSync, 160), true);
+      setInterval(cmpSync, 500); setTimeout(cmpSync, 600);
+    } catch {}
+
     /* ---------- رهگیر fetch: مسیریابی هوشمند، بدون دست‌زدن به script.js ---------- */
     const ROUTED = new Set(["chat", "search", "image", "generate-image", "file-analysis", "multi-attach"]);
     // فقط «مسیریابیِ عمدی» به Worker اصلی: اشتراک ندارد/وارد نشده، یا خودِ Plus گفته این درخواست (Vision، لینک، اعتبار تموم) مالِ Worker اصلی است.
     // ⚠️ PLUS_INTERNAL، خطای HTTP و قطعیِ شبکه عمداً اینجا نیستن: برای کاربرِ دارای اشتراک، خرابیِ موقتِ Plus نباید بی‌صدا به سرویس رایگان
     // (با سهمیه/حسابِ جدا) برگرده؛ به‌جاش یک خطای روشنِ قابل‌تکرار نشون داده می‌شه (fail-closed) و چیزی از سهمیه/اعتبار مصرف نمی‌شه.
-    const FALLBACK = new Set(["NOT_PLUS", "NOT_AUTHENTICATED", "PLUS_PASSTHROUGH", "TASTE_LIMIT"]);
+    const FALLBACK = new Set(["NOT_PLUS", "NOT_AUTHENTICATED", "PLUS_PASSTHROUGH"]);
     // سقف‌های اشتراک (پر شدنِ سهمیه) عمداً به سرویس رایگان برنمی‌گردن؛ پیام Worker به کاربر نشون داده می‌شه
     const PLUS_LIMITS = new Set(["PLUS_MSG_LIMIT", "PLUS_GEN_LIMIT", "PLUS_EDIT_LIMIT", "PLUS_CREDIT_EMPTY"]);
     let lastSoftSt = 0;
@@ -2242,23 +2348,10 @@ function packCard(K) {
             let j = null; try { j = await pr.clone().json(); } catch {}
             if (pr.ok && j && j.ok === true && j.level === "reason") {
               res = pr; lvApplyTrial(j.trial); queueTag(j.engineLabel, j.engineTier);
-              if (lvTrialLeft() <= 0) setTimeout(() => tasteSheet(t("این آخرین تست رایگانِ مدل Reason در این هفته بود. برای استفادهٔ بدون محدودیتِ هفتگی، پلن‌ها و بسته‌های اعتبار رو ببین.", "That was your last free Reason trial this week. See plans and credit packs for use without the weekly limit."), true), 2500);
-            } else if (j && (j.error === "REASON_TRIAL_LIMIT" || j.error === "REASON_TRIAL_BUSY")) { lvApplyTrial(j.trial); if (j.message) toast(j.message, 5000); }
+              if (j.freeCredits && j.freeCredits.spent > 0) { const fc = j.freeCredits; setTimeout(() => toast(t("از اعتبار روزانهٔ رایگانت " + num(fc.spent) + " کم شد" + (fc.left != null ? " · " + num(fc.left) + " مونده" : ""), num(fc.spent) + " of your free daily credit used" + (fc.left != null ? " · " + num(fc.left) + " left" : "")), 5000), 1200); try { refreshStatus(); } catch {} }
+              if (lvTrialLeft() <= 0) setTimeout(() => planSheet(t("این آخرین تست رایگانِ مدل Reason در این هفته بود. برای استفادهٔ بدون محدودیتِ هفتگی، پلن‌ها و بسته‌های اعتبار رو ببین.", "That was your last free Reason trial this week. See plans and credit packs for use without the weekly limit."), true), 2500);
+            } else if (j && (j.error === "REASON_TRIAL_LIMIT" || j.error === "REASON_TRIAL_BUSY" || j.error === "REASON_TRIAL_NO_CREDIT")) { lvApplyTrial(j.trial); if (j.message) toast(j.message, 5000); }
             else if (j && j.ok === false && (j.error === "MESSAGE_TOO_LONG" || j.error === "LEVEL_BUSY")) { res = pr; }
-            else if (j && j.error === "PLUS_PASSTHROUGH") { refreshStatus(); }
-          } catch (e) { if (e && e.name === "AbortError") throw e; }
-        }
-        /* «چشیدن»: فقط اگر کاربر دستی روشنش کرده؛ هر ناکامی (سهمیه/خطا/پشتیبانی‌نشدن) بی‌صدا به مسیر عادیِ رایگان می‌رود و چیزی کم نمی‌شود */
-        if (!res && !isPlus() && tasteOn && mode === "chat" && tasteLeft() > 0 && !out.imageData && !out.image && out.generateImage !== true) {
-          tasteOn = false; renderTaste();
-          try {
-            const pr = await origFetch(PLUS_URL, { ...init, body: JSON.stringify({ ...out, taste: true }) });
-            let j = null; try { j = await pr.clone().json(); } catch {}
-            if (pr.ok && j && j.ok === true && j.taste === true) {
-              res = pr; tasteApply(j.tasteInfo); queueTag(j.engineLabel, j.engineTier);
-              if (tasteLeft() <= 0) setTimeout(() => tasteSheet(t("این آخرین «چشیدن» این هفته بود. برای پاسخ‌های پریمیوم بدون محدودیتِ هفتگی، پلن‌ها و بسته‌های اعتبار رو ببین.", "That was your last taste answer this week. See plans and credit packs for premium answers without the weekly limit."), true), 2500);
-            } else if (j && j.error === "TASTE_LIMIT") { tasteApply(j.taste); if (j.message) toast(j.message, 4500); }
-            else if (j && j.ok === false && j.error === "MESSAGE_TOO_LONG") { res = pr; }
             else if (j && j.error === "PLUS_PASSTHROUGH") { refreshStatus(); }
           } catch (e) { if (e && e.name === "AbortError") throw e; }
         }
@@ -2482,8 +2575,8 @@ function packCard(K) {
         const q = (id) => sec.querySelector(id);
         q("#settingsInviteLabel").textContent = t("🎁 کد معرف", "🎁 Referral code");
         q("#settingsInviteHint").textContent = t(
-          "کدت رو به دوستت بده. وقتی تازه ثبت‌نام کرد و کد رو وارد کرد، هر دو نفرتون " + num(rf.days) + " روز اشتراک Start هدیه می‌گیرید (تا " + num(rf.max) + " دعوت). دعوت موفق تا الان: " + num(state.refCount || 0),
-          "Give your code to a friend. When they sign up and enter it, you both get " + rf.days + " free day(s) of Start (up to " + rf.max + " invites). Successful invites so far: " + (state.refCount || 0));
+          "کدت رو به دوستت بده. وقتی تازه ثبت‌نام کرد و کد رو وارد کرد، هر دو نفرتون " + num(rf.credits) + " اعتبار هدیه می‌گیرید (مهلت مصرف " + num(rf.days) + " روز؛ تا " + num(rf.max) + " دعوت). دعوت موفق تا الان: " + num(state.refCount || 0),
+          "Give your code to a friend. When they sign up and enter it, you both get " + rf.credits + " free credits (valid " + rf.days + " days; up to " + rf.max + " invites). Successful invites so far: " + (state.refCount || 0));
         q("#settingsInviteCode").textContent = code;
         const btn = q("#settingsInviteCopyBtn");
         btn.textContent = t("📋 کپی کد معرف", "📋 Copy referral code");
@@ -2496,8 +2589,8 @@ function packCard(K) {
       try {
         if (localStorage.getItem("SUV_REF_WELCOME") !== "1") return;
         localStorage.removeItem("SUV_REF_WELCOME");
-        const d = refOf().days;
-        toast(t("🎁 " + num(d) + " روز اشتراک Start هدیه گرفتی!", "🎁 You got " + d + " free day(s) of Start!"), 5000);
+        const rf = refOf();
+        toast(t("🎁 " + num(rf.credits) + " اعتبار هدیه گرفتی!", "🎁 You got " + rf.credits + " free credits!"), 5000);
       } catch {}
     }
     function expiryReminder() {

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Preview</title>
+<!-- صفحهٔ پیش‌نمایشِ فایل‌های HTML داخل iframe با sandbox (بدون allow-same-origin).
+     عمداً CSP ندارد تا اسکریپت‌های خودِ فایلِ ساخته‌شده کار کنند؛ ایمنی‌اش از sandbox می‌آید.
+     فقط وقتی کار می‌کند که داخل sandbox باز شده باشد و پیام از صفحهٔ والد برسد. -->
+<script>
+(function(){
+  if(self.origin!=="null"||window.parent===window)return;
+  addEventListener("message",function(e){
+    if(e.source!==window.parent||!e.data||typeof e.data.svPreview!=="string")return;
+    document.open();document.write(e.data.svPreview);document.close();
+  },{once:true});
+})();
+</script></head><body></body></html>

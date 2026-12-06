@@ -8,12 +8,12 @@
    • مستقل از script.js/theme.js است و کاملاً داخل try/catch؛ اگر خراب شود فقط تمِ پیش‌فرض می‌ماند.
    ===================================================================== */
 (function () {
-  var KEY = "SUV_COLOR", DEF = "firouzeh";
+  var KEY = "SUV_COLOR", DEF = "suvreno";
 
   /* stops: سه رنگِ گرادیانِ لوگو (null = لوگوی اصلی بدونِ تغییر) */
   var THEMES = [
     { id: "firouzeh", fa: "شبِ فیروزه", en: "Turquoise Night", dot: "linear-gradient(135deg,#14b8a6,#2de2c8 55%,#ffc857)", meta: ["#060a14", "#f4f8f8"], stops: null },
-    { id: "suvreno",  fa: "Suvreno",    en: "Suvreno",         dot: "linear-gradient(135deg,#00cfff,#7b4dff 55%,#ff4be4)", meta: ["#070812", "#f5f4ff"], stops: ["#00cfff", "#7b4dff", "#ff4be4"] },
+    { id: "suvreno",  fa: "Suvreno",    en: "Suvreno",         dot: "linear-gradient(135deg,#1e9efa,#7d3de2 50%,#f55583)", meta: ["#04061a", "#04061a"], stops: ["#1e9efa", "#7d3de2", "#f55583"] },
     { id: "minimal",  fa: "مینیمال",     en: "Minimal",         dot: "linear-gradient(135deg,#5b7cf0,#c2cbe0)",              meta: ["#0b0c10", "#f5f6f8"], stops: ["#5b7cf0", "#8fa8ff", "#dfe5f5"] },
     { id: "amoled",   fa: "AMOLED",     en: "AMOLED",          dot: "linear-gradient(135deg,#000 35%,#c6ff3d)",             meta: ["#000000", "#fafbf6"], stops: ["#6fbf00", "#c6ff3d", "#f4ffc4"] },
     { id: "sunset",   fa: "غروب",        en: "Sunset",          dot: "linear-gradient(135deg,#b86bff,#ff8a3d 55%,#ffd166)", meta: ["#0f0a14", "#fff6ee"], stops: ["#8b5cf6", "#ff6b6b", "#ffb347"] },
@@ -36,7 +36,7 @@
     try {
       var m = document.querySelector('meta[name="theme-color"]');
       if (!m) return;
-      var light = root.getAttribute("data-theme") === "light";
+      var light = false;   /* فقط حالت تیره */
       m.setAttribute("content", cur().meta[light ? 1 : 0]);
     } catch (e) {}
   }
@@ -45,7 +45,7 @@
      هر تمِ غیرِ پیش‌فرض یک لوگوی آماده دارد (فایلِ logo-themes.js، شیء window.AM_LOGO_THEMES با کلیدِ شناسه‌ی تم)؛
      لوگوها از روی لوگوی اصلی با حفظِ شکل/سایه/برق و رنگ‌های همان تم ساخته شده‌اند، پس طبیعی و یکدست‌اند.
      تمِ پیش‌فرض (stops=null) لوگوی اصلیِ logo-data.js را نشان می‌دهد. فایلِ لوگوها فقط وقتی لازم شود لود می‌شود. */
-  var LOGO_FILE = "logo-themes.js?v=1";
+  var LOGO_FILE = "logo-themes.js?v=2";
   var _logoLoading = false, _logoSet = null, _logoSetFor = null;
   function logoMap() { return window.AM_LOGO_THEMES || null; }
   function themedSet() {
@@ -85,7 +85,7 @@
   }
 
   var _mo = null, _tm = 0;
-  function schedule() { clearTimeout(_tm); _tm = setTimeout(applyLogos, 120); }
+  function schedule() { clearTimeout(_tm); _tm = setTimeout(applyLogos, 16); }
   function watchLogos() {
     try {
       if (_mo) { _mo.disconnect(); _mo = null; }
@@ -153,6 +153,7 @@
 
   function init() {
     apply(stored(), false);
+    if (cur().stops) loadLogoFile();
     wireUI();
     try {
       if (window.MutationObserver) {

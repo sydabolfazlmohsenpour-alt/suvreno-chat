@@ -647,7 +647,8 @@ textarea:focus{
   height:calc(100% - var(--composer-h,100px));
   overflow-y:auto;
   padding:30px 22px;
-  scroll-behavior:smooth;
+  scroll-behavior:auto; /* smooth باعث گیر کردن و دعوا با اسکرولِ کاربر هنگام تایپ پاسخ می‌شد */
+  overscroll-behavior:contain;
   background-image:
     radial-gradient(ellipse 620px 480px at 50% 8%,rgba(var(--ac1-rgb),.09),transparent 65%),
     radial-gradient(ellipse 520px 420px at 90% 60%,rgba(var(--ac3-rgb),.07),transparent 65%),
@@ -4286,3 +4287,11 @@ html[dir="ltr"] .sidebar:not(.open){ box-shadow:none; }
   font-size:calc(16px * var(--fs,1)); font-weight:700; background:var(--ac-soft); color:var(--sv-on-accent);
 }
 .tutor-start:disabled{ opacity:.4; cursor:not-allowed; }
+
+
+/* ===== هنگام تایپ پاسخ: سبک‌سازی تا اسکرول و تایپ روان بمونه ===== */
+.message.am-streaming .bubble{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+.am-stream-content{ overflow-anchor:none; }

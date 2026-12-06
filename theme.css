@@ -1,5 +1,5 @@
 /* =====================================================================
-   Suvreno — تم‌های رنگی (پیش‌فرض: «شبِ فیروزه»)
+   Suvreno — تم‌های رنگی (پیش‌فرض: «Suvreno»؛ فقط حالت تیره)
    این فایل فقط «ظاهر» را عوض می‌کند و بعد از style.css لود می‌شود.
    هیچ شناسه/کلاسی که script.js بهش وابسته است حذف یا جابه‌جا نشده.
    رنگ‌ها همه از متغیرهای --ac1/--ac2/--ac3 و سطح‌ها (--surf-rgb ...) می‌آیند؛
@@ -560,20 +560,31 @@ html:has(.sv-arcade.playing) body > :not(.sv-arcade) *::after{ animation-play-st
    هر تم فقط مقدارِ متغیرها را عوض می‌کند؛ تیره/روشن جداست.
    ===================================================================== */
 
-/* --- Suvreno: آبی / بنفش / صورتیِ لوگوی قبلی --- */
+/* --- Suvreno (پیش‌فرض): رنگ‌های لوگوی جدید — آبیِ یخی ← بنفش ← سرخابی ← مرجانی --- */
 html[data-color="suvreno"]{
-  --ac1:#00cfff; --ac1-rgb:0,207,255; --ac1d:#00a3d9;
-  --ac2:#ff4be4; --ac2-rgb:255,75,228;
-  --ac3:#7b4dff; --ac3-rgb:123,77,255;
-  --grad:linear-gradient(135deg,#00cfff,#9a7bff 55%,#ff4be4);
-  --bub1:#3a2fc4; --bub2:#5b3be0; --bub3:#7b4dff; --bub-fg:#fff;
-  --ac-soft:#8fe8ff; --ac-ink:#0077a8; --ac2-ink:#b0149c;
-  --word-stops:#00cfff,#7b4dff,#ff4be4,#00cfff;
-  --word-stops-l:#0092c2,#5b35e0,#d11fb8,#0092c2;
-  --dbg:#070812; --bgA:#0a0a1a; --bgB:#070813; --bgC:#05050d;
-  --deep-rgb:7,8,18; --surf-rgb:12,12,28; --surf2-rgb:18,16,40; --surf3-rgb:10,9,24; --inp-rgb:6,6,16;
-  --sv-surface-solid:#0d0c1f;
-  --lbg:#f5f4ff; --lbgA:#f8f7ff; --lbgB:#f0efff; --lbgC:#e9e8fb;
+  --ac1:#2ab4ff; --ac1-rgb:42,180,255; --ac1d:#1478e8;
+  --ac2:#ff5c8f; --ac2-rgb:255,92,143;
+  --ac3:#7d3de2; --ac3-rgb:125,61,226;
+  --grad:linear-gradient(135deg,#1e9efa,#7d3de2 48%,#e447bf 78%,#f55583);
+  --bub1:#2a1580; --bub2:#4527b8; --bub3:#7d3de2; --bub-fg:#fff;
+  --ac-soft:#8fd6ff; --ac-ink:#1366c9; --ac2-ink:#c2275f;
+  --sv-on-accent:#04102a;
+  --word-stops:#2ab4ff,#7d3de2,#e447bf,#ff5c8f,#2ab4ff;
+  --word-stops-l:#1366c9,#5b2bc4,#b0299a,#d23a6b,#1366c9;
+  --dbg:#04061a; --bgA:#070a22; --bgB:#05071c; --bgC:#030516;
+  --deep-rgb:4,6,22; --surf-rgb:9,10,34; --surf2-rgb:15,14,48; --surf3-rgb:7,8,28; --inp-rgb:3,5,18;
+  --sv-surface-solid:#0a0b2a;
+  --lbg:#f6f4ff; --lbgA:#f9f7ff; --lbgB:#f1eeff; --lbgC:#e9e5fb;
+}
+
+/* هاله‌ی نرمِ دور لوگوی Suvreno */
+html[data-color="suvreno"] .am-logo-final,
+html[data-color="suvreno"] .vn-orb-logo{
+  filter:drop-shadow(0 0 10px rgba(42,180,255,.38)) drop-shadow(0 0 26px rgba(125,61,226,.42)) drop-shadow(0 8px 28px rgba(245,85,131,.30));
+}
+html[data-color="suvreno"] .topbar .am-logo-final,
+html[data-color="suvreno"] .am-logo-anim--thinking .am-logo-final{
+  filter:drop-shadow(0 0 4px rgba(42,180,255,.4)) drop-shadow(0 0 9px rgba(125,61,226,.45));
 }
 
 /* --- مینیمال: خاکستریِ گرافیتی با یک آبیِ ملایم --- */

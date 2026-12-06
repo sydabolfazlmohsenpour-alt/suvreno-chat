@@ -112,7 +112,7 @@
       var d = await api("ticket-badge", {}, 15000);
       if (!d || !d.ok) return;
       var prev = S.unread; S.unread = Number(d.unread) || 0; paintBadge();
-      if (!silent && S.unread > prev && !$("tkOv")) toast(t("پشتیبانی به تیکتت پاسخ داد 💬", "Support replied to your ticket 💬"), function () { openPage("list"); });
+      if (!silent && S.unread > prev && !$("tkOv")) toast(t("پیام تازه از پشتیبانی داری 💬", "New message from support 💬"), function () { openPage("list"); });
     }
     function toast(msg, onClick) {
       var old = $("tkToast"); if (old) old.remove();
@@ -351,13 +351,13 @@
       }
       var k = res.ticket, rp = res.replies || [], stt = STATUS[k.status] ? k.status : "open";
       var h = '<div class="tk-it" style="margin-bottom:12px"><span class="tk-st ' + stt + '">' + esc(t(STATUS[stt][0], STATUS[stt][1])) + '</span><span>' + esc(fmtDate(k.createdAt)) + '</span><span class="tk-id">' + esc(k.id) + '</span></div>' +
-        '<div class="tk-msg ' + (k.kind === "survey" ? "sup" : "me") + '"><div class="tk-who">' + (k.kind === "survey" ? "🛟 " + esc(t("سوورنو", "Suvreno")) : esc(t("تو", "You")) + ' — ' + esc((k.firstName || "") + " " + (k.lastName || ""))) + '<small>' + esc(fmtDate(k.createdAt)) + '</small></div>' + esc(k.message) +
+        '<div class="tk-msg ' + (k.kind === "survey" || k.kind === "notice" ? "sup" : "me") + '"><div class="tk-who">' + (k.kind === "survey" || k.kind === "notice" ? "🛟 " + esc(t("سوورنو", "Suvreno")) : esc(t("تو", "You")) + ' — ' + esc((k.firstName || "") + " " + (k.lastName || ""))) + '<small>' + esc(fmtDate(k.createdAt)) + '</small></div>' + esc(k.message) +
         (k.fileName ? '<div style="margin-top:8px;font-size:12.5px;color:var(--sv-turq,#2de2c8)">📎 ' + esc(k.fileName) + '</div>' : "") + '</div>';
-      if (k.kind !== "survey" && !rp.length) h += '<div class="tk-wait">⏳ ' + esc(t("هنوز پاسخی نیومده؛ معمولاً ظرف چند ساعت جواب می‌دیم. همین‌جا بهت خبر می‌دیم.", "No reply yet; we usually answer within a few hours.")) + '</div>';
+      if (k.kind !== "survey" && k.kind !== "notice" && !rp.length) h += '<div class="tk-wait">⏳ ' + esc(t("هنوز پاسخی نیومده؛ معمولاً ظرف چند ساعت جواب می‌دیم. همین‌جا بهت خبر می‌دیم.", "No reply yet; we usually answer within a few hours.")) + '</div>';
       rp.forEach(function (y) {
         h += '<div class="tk-msg sup"><div class="tk-who">🛟 ' + esc(t("پشتیبانی Suvreno", "Suvreno Support")) + '<small>' + esc(fmtDate(y.createdAt)) + '</small></div>' + esc(y.message) + '</div>';
       });
-      if (k.kind !== "survey" && k.status === "closed") h += '<div class="tk-wait">' + esc(t("این تیکت بسته شده. اگه مشکلت ادامه داشت، یه تیکت جدید بفرست.", "This ticket is closed. If the problem continues, send a new ticket.")) + '</div>';
+      if (k.kind !== "survey" && k.kind !== "notice" && k.status === "closed") h += '<div class="tk-wait">' + esc(t("این تیکت بسته شده. اگه مشکلت ادامه داشت، یه تیکت جدید بفرست.", "This ticket is closed. If the problem continues, send a new ticket.")) + '</div>';
       if (k.kind === "survey") h += svHtml(k);
       h += '<div class="tk-acts"><button class="tk-sec" id="tkBackList" type="button">' + esc(t("بازگشت به تیکت‌ها", "Back to tickets")) + '</button><button class="tk-go" id="tkNewFromDetail" type="button">' + esc(t("ارسال تیکت جدید", "New ticket")) + '</button></div>';
       body.innerHTML = h;

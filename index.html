@@ -2,13 +2,14 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-PQlgx18nWZGUlupmnOGjkHr9VAJykoH/rRTqRoYSw/U=' 'sha256-RHY/JI1jliABv/bKNVAkeZ79xs1T2LL7OCRUJbJgF+o=' 'sha256-o20McMkxhulTALrfoSiwiIOoQJuVu5KlLj4Ax8Rwxgo=' 'sha256-VZ9O5MejjK1F4XxeLqh8RVZFWnAIsoiGOH33d7GKSdo=' 'sha256-DpbEWkdIHej18mgIW6WfWeFQieBdjH7jW9o2Pf1OwG8=' 'sha256-0mkjuEqFfZWi4l5oHEEKbLCv73K+paLpRU90diqBnBA=' 'sha256-QG8JUgRJ1nm0VDmoKAAcuF8taKPISBapxtFyA05GcZs=' 'sha256-YtXH86/kD8LtMV5HyymNBSrdIOsGXtczeBNx838O3i0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self' data: blob: https://api.suvreno.ir https://plus-api.suvreno.ir https://suvreno-plus.sydabolfazlmohsenpour.workers.dev https://suvreno.sydabolfazlmohsenpour.workers.dev https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; object-src 'none'; base-uri 'self'">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#050b18">
   <title>Suvreno | دستیار هوش مصنوعی فارسی</title>
   <meta name="description" content="Suvreno دستیار هوش مصنوعی فارسی: گفتگوی هوشمند، جست‌وجوی وب، ساخت و ویرایش تصویر، تحلیل فایل و گفتگوی صوتی. اشتراک Start و Plus و بسته‌های اعتبار.">
 
   <script>try{if(/SuvrenoApp/i.test(navigator.userAgent))document.documentElement.classList.add("in-app")}catch(e){}</script>
-  <script>try{var c=localStorage.getItem("SUV_COLOR");if(c&&/^[a-z0-9-]{2,20}$/.test(c))document.documentElement.setAttribute("data-color",c)}catch(e){}</script>
+  <script>try{var c=localStorage.getItem("SUV_COLOR");document.documentElement.setAttribute("data-color",c&&/^[a-z0-9-]{2,20}$/.test(c)?c:"suvreno")}catch(e){document.documentElement.setAttribute("data-color","suvreno")}document.documentElement.setAttribute("data-theme","dark")</script>
   <link rel="preload" href="Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
   <script>
   /* مقیاس متن: پیش‌فرض کمی کوچک‌تر از قبل؛ اگه سیستم/مرورگر متن رو بزرگ‌نمایی کرده باشه جبران می‌شه */
@@ -24,8 +25,8 @@
   }catch(e){}});})();
   </script>
 
-  <link rel="stylesheet" href="style.css?v=30">
-  <link rel="stylesheet" href="theme.css?v=6">
+  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="theme.css?v=7">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" id="favIcon" href="logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" id="touchIcon" href="logo.svg">
@@ -351,6 +352,7 @@
       <p class="account-verified-note" id="accountVerifiedNote" style="display:none" data-i18n="account.verified">✅ ایمیل تأیید شده</p>
 
       <button class="clear-memory" id="logoutBtn" type="button" data-i18n="account.logout">🚪 خروج از حساب</button>
+      <button class="clear-memory" id="logoutAllBtn" type="button">🔒 خروج از همه‌ی دستگاه‌ها</button>
       <button class="clear-memory danger-text" id="deleteAccountBtn" type="button" data-i18n="account.deleteAccount">🗑 حذف حساب</button>
     </div>
   </div>
@@ -434,19 +436,10 @@
       <h2 data-i18n="settings.title">⚙️ تنظیمات Suvreno</h2>
 
       <div class="settings-section">
-        <div class="id-box-label" data-i18n="settings.appearance">ظاهر برنامه</div>
-        <div class="theme-switch-row" id="themeSwitchRow">
-          <button class="theme-switch-btn" data-theme-choice="dark" type="button"><span>🌙</span><span data-i18n="settings.theme.dark">تیره</span></button>
-          <button class="theme-switch-btn" data-theme-choice="light" type="button"><span>☀️</span><span data-i18n="settings.theme.light">روشن</span></button>
-          <button class="theme-switch-btn" data-theme-choice="system" type="button"><span>🖥️</span><span data-i18n="settings.theme.system">پیش‌فرض سیستم</span></button>
-        </div>
-      </div>
-
-      <div class="settings-section">
         <div class="id-box-label" id="colorThemeLabel">تمِ رنگی</div>
         <div class="theme-switch-row color-grid" id="colorThemeRow">
-          <button class="theme-switch-btn" data-color-choice="firouzeh" type="button"><i class="cs-dot"></i><span class="cs-name">شبِ فیروزه</span></button>
           <button class="theme-switch-btn" data-color-choice="suvreno" type="button"><i class="cs-dot"></i><span class="cs-name">Suvreno</span></button>
+          <button class="theme-switch-btn" data-color-choice="firouzeh" type="button"><i class="cs-dot"></i><span class="cs-name">شبِ فیروزه</span></button>
           <button class="theme-switch-btn" data-color-choice="minimal" type="button"><i class="cs-dot"></i><span class="cs-name">مینیمال</span></button>
           <button class="theme-switch-btn" data-color-choice="amoled" type="button"><i class="cs-dot"></i><span class="cs-name">AMOLED</span></button>
           <button class="theme-switch-btn" data-color-choice="sunset" type="button"><i class="cs-dot"></i><span class="cs-name">غروب</span></button>
@@ -478,7 +471,7 @@
 
       <div class="settings-section" id="installHelpSec">
         <div class="id-box-label">نصب اپ اندروید</div>
-        <button class="clear-memory" id="installHelpBtn" type="button" onclick="window.open('https://suvreno.ir/install-help.html','_blank','noopener')">📲 راهنمای نصب و هشدار Play Protect</button>
+        <button class="clear-memory" id="installHelpBtn" type="button">📲 راهنمای نصب و هشدار Play Protect</button>
       </div>
       <style>html.in-app #installHelpSec{display:none}</style>
 
@@ -672,18 +665,21 @@
 </script>
 
 <script src="logo-data.js?v=5"></script>
-<script src="script.js?v=47"></script>
-<script src="plus.js?v=37"></script>
+<script src="script.js?v=50"></script>
+<script src="plus.js?v=45"></script>
+<script src="thinking.js?v=2"></script>
 <script src="theme.js?v=3"></script>
-<script src="theme-color.js?v=4"></script>
+<script src="theme-color.js?v=5"></script>
 <script src="games.js?v=3"></script>
 <script src="council.js?v=2"></script>
-<script src="tickets.js?v=4"></script>
+<script src="tickets.js?v=5"></script>
 <script src="app-promo.js?v=4" defer></script>
 <script src="vn-orb.js?v=4" defer></script>
 <script src="app-update-notice.js?v=1" defer></script>
 <script src="new-chat-btn.js?v=1" defer></script>
 <script src="samples.js?v=3" defer></script>
+<script src="sitebuilder.js?v=1" defer></script>
+<script src="site-ui.js?v=2" defer></script>
 
 <script>
   /* ===========================================================
@@ -704,10 +700,17 @@
     bar.innerHTML =
       "⚠️ فایل script.js لود یا اجرا نشد — دکمه‌ها کار نمی‌کنن.<br>" +
       "۱) این صفحه رو یه‌بار hard-refresh کن (Ctrl+Shift+R یا حالت ناشناس).<br>" +
-      "۲) مطمئن شو فایل‌های index.html و script.js?v=47 و logo-data.js?v=5 و style.css?v=30 همه دقیقاً آپلود شدن.<br>" +
-      "۳) آدرس همین سایت را با ‎/script.js?v=47 در انتها باز کن — باید کد جاوااسکریپت رو ببینی، نه یه صفحه‌ی خالی یا JSON.";
+      "۲) مطمئن شو فایل‌های index.html و script.js?v=50 و logo-data.js?v=5 و style.css?v=31 همه دقیقاً آپلود شدن.<br>" +
+      "۳) آدرس همین سایت را با ‎/script.js?v=50 در انتها باز کن — باید کد جاوااسکریپت رو ببینی، نه یه صفحه‌ی خالی یا JSON.";
     document.body.prepend(bar);
   }, 3500);
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = document.getElementById("installHelpBtn");
+    if (b) b.addEventListener("click", function () { window.open("https://suvreno.ir/install-help.html", "_blank", "noopener"); });
+  });
 </script>
 
 </body>
