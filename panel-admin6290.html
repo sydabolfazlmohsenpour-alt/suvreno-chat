@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- امنیت (CSP): فقط همین اسکریپتِ پنل اجرا می‌شود و فقط به دو Worker و ntfy.sh وصل می‌شود.
      اگر حتی یک نویسه‌ی داخل تگ script عوض شود، مقدار sha256 پایین باید دوباره حساب شود وگرنه پنل کار نمی‌کند. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F6thi03CB91x27DQ90u38bUinWN8u5GtgBRachFhPy4='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://suvreno.sydabolfazlmohsenpour.workers.dev https://suvreno-plus.sydabolfazlmohsenpour.workers.dev https://ntfy.sh; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EjyGrWgBs218XOTzYw9tTjYBl7da4KvEQBriFbEdzhg='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://suvreno.sydabolfazlmohsenpour.workers.dev https://suvreno-plus.sydabolfazlmohsenpour.workers.dev https://ntfy.sh; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -424,6 +424,7 @@ tbody tr:last-child td{border-bottom:0}
       <button type="button" id="tabBots"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M2 12v3"/><path d="M22 12v3"/></svg><span class="nl">بات‌ها</span></button>
       <button type="button" id="tabUx"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span class="nl">رفتار</span></button>
       <button type="button" id="tabSurvey"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span class="nl">نظرسنجی</span></button>
+      <button type="button" id="tabSess"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="nl">نشست‌ها</span></button>
     </nav>
     <div class="rail-foot">
       <div class="live-pill"><span class="live-dot"></span><span id="lastUpdate">در حال اتصال…</span></div>
@@ -724,6 +725,20 @@ tbody tr:last-child td{border-bottom:0}
       <div id="uxBody"><div class="empty">برای دیدن آمار، «بروزرسانی» را بزن.</div></div>
     </div>
   </div>
+  <div id="viewSess" style="display:none">
+    <div class="pv-card">
+      <div class="tools-row"><b>🔐 ورودها و نشست‌ها</b><button type="button" class="tk-mini" id="seReload">🔄 بروزرسانی</button></div>
+      <div class="sx-note">هر ورود (کاربر و ادمین، موفق و ناموفق) با زمان، دستگاه و بخشی از IP ثبت می‌شود؛ ۹۰ روز نگه‌داری می‌شود. IP کامل ذخیره نمی‌شود. این بخش رمز جدا دارد.</div>
+      <div class="tools-row" style="flex-wrap:wrap;gap:6px">
+        <select id="seKind"><option value="">همه (کاربر و ادمین)</option><option value="user">فقط کاربر</option><option value="admin">فقط ادمین</option></select>
+        <select id="seRes"><option value="">موفق و ناموفق</option><option value="ok">فقط موفق</option><option value="fail">فقط ناموفق</option></select>
+        <select id="seDays"><option value="1">۱ روز</option><option value="7" selected>۷ روز</option><option value="30">۳۰ روز</option><option value="90">۹۰ روز</option></select>
+        <input type="text" id="seQ" placeholder="ایمیل یا نام دستگاه" style="min-width:140px">
+        <button type="button" class="tk-mini" id="seGo">نمایش</button>
+      </div>
+      <div id="seBody"><div class="empty">برای دیدن ورودها «نمایش» را بزن (رمز این بخش خواسته می‌شود).</div></div>
+    </div>
+  </div>
   <div id="viewSurvey" style="display:none">
     <div class="pv-card">
       <div class="tools-row"><b>⭐ نظرسنجی خریداران اشتراک</b>
@@ -904,7 +919,45 @@ async function api(url, body, timeout) {
 const callMain = b => api(WORKER_URL, b);
 const adminDeviceId = () => { try { let v = localStorage.getItem("SUVRENO_ADMIN_DEV"); if (!v || v.length < 16) { const a = new Uint8Array(12); crypto.getRandomValues(a); v = Array.from(a, x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("SUVRENO_ADMIN_DEV", v); } return v; } catch { return ""; } };
 const adminDeviceLabel = () => { const u = navigator.userAgent || ""; const os = /Android/i.test(u) ? "Android" : /iPhone|iPad/i.test(u) ? "iOS" : /Windows/i.test(u) ? "Windows" : /Mac/i.test(u) ? "Mac" : /Linux/i.test(u) ? "Linux" : "؟"; const br = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Firefox/i.test(u) ? "Firefox" : /Chrome/i.test(u) ? "Chrome" : /Safari/i.test(u) ? "Safari" : "؟"; return os + " · " + br; };
-const callPlus = (b, ms) => api(PLUS_URL, Object.assign({ deviceId: adminDeviceId(), deviceLabel: adminDeviceLabel() }, b), ms);
+/* رمز جدا برای هر بخش حساس: توکن‌ها فقط در حافظهٔ همین صفحه می‌مانند؛ سرور هر درخواست حساس را خودش بررسی می‌کند */
+const SEC_TOK = {};
+function secAsk(sec, firstMsg) {
+  return new Promise(res => {
+    const FA = { users: "کنترل کاربران", credit: "اعتبار و پلن", payments: "پرداخت‌ها", sessions: "نشست‌ها (ورودها)", settings: "تنظیمات قیمت و سقف" };
+    const ov = document.createElement("div"); ov.className = "overlay"; ov.style.zIndex = "300";
+    ov.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h3 class="m-title">🔐 رمز بخش «' + escapeHtml(FA[sec] || sec) + '»</h3><p class="m-text">این بخش رمز جدا دارد (غیر از کلید ورود به پنل).</p><input type="password" id="secPw" autocomplete="off" style="width:100%;box-sizing:border-box;margin:6px 0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit"><div class="order-warn" id="secErr" style="margin:6px 0;display:' + (firstMsg ? "block" : "none") + '">' + escapeHtml(firstMsg || "") + '</div><div class="order-actions"><button type="button" class="btn-ok" id="secOk">ورود به بخش</button><button type="button" class="tk-mini" id="secNo">انصراف</button></div></div>';
+    document.body.appendChild(ov);
+    const pw = ov.querySelector("#secPw"), er = ov.querySelector("#secErr"), ok = ov.querySelector("#secOk");
+    const fin = v => { ov.remove(); res(v); };
+    const go = async () => {
+      const v = pw.value; if (!v) return;
+      ok.disabled = true;
+      const r = await api(PLUS_URL, { mode: "admin-section-open", adminKey: savedKey(), section: sec, password: v, deviceId: adminDeviceId(), deviceLabel: adminDeviceLabel() });
+      ok.disabled = false;
+      if (r.ok && r.token) { fin(r.token); return; }
+      pw.value = ""; er.style.display = "block"; er.textContent = r.message || "ناموفق بود.";
+      if (r.error === "SECTION_NOT_CONFIGURED" || r.error === "SECTION_PW_WEAK" || r.error === "RATE_LIMITED" || r.error === "TOKEN_EXPIRED" || r.error === "BAD_TOKEN") ok.style.display = "none";
+    };
+    ok.addEventListener("click", go);
+    pw.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    ov.querySelector("#secNo").addEventListener("click", () => fin(null));
+    setTimeout(() => pw.focus(), 50);
+  });
+}
+/* پنجرهٔ رمز فقط برای کارهایی که خود ادمین زده می‌آید؛ بارگیری و بروزرسانی خودکار بی‌صدا رد می‌شود */
+const SEC_ASK_MODES = ["admin-user-ctl", "admin-user-block", "admin-sessions", "admin-session-revoke", "admin-card-decide", "admin-ctl-save", "admin-ctl-credit", "admin-ctl-restrict", "admin-discount-save", "admin-discount-delete"];
+const callPlus = async (b, ms) => {
+  const ask = b.ask === true || SEC_ASK_MODES.includes(b.mode);
+  const base = Object.assign({ deviceId: adminDeviceId(), deviceLabel: adminDeviceLabel() }, b); delete base.ask;
+  const go = () => api(PLUS_URL, Object.assign({}, base, { secTokens: SEC_TOK }), ms);
+  let d = await go();
+  if (ask && !d.ok && d.section && (d.error === "SECTION_LOCKED" || d.error === "SECTION_EXPIRED" || d.error === "SECTION_NOT_CONFIGURED")) {
+    delete SEC_TOK[d.section];
+    const tk = await secAsk(d.section, d.error === "SECTION_NOT_CONFIGURED" ? d.message : d.error === "SECTION_EXPIRED" ? "زمان این بخش تمام شد؛ دوباره رمز را وارد کن." : "");
+    if (tk) { SEC_TOK[d.section] = tk; d = await go(); }
+  }
+  return d;
+};
 const savedKey = () => { try { return sessionStorage.getItem(KEY_STORAGE); } catch { return null; } };
 
 /* ---------- وضعیت اتصال ---------- */
@@ -1488,7 +1541,8 @@ function liveCardHtml(d) {
     (a.loginSamples ? '<p class="tk-sec2" style="margin-top:10px">ساعت‌های ورود (به‌وقت تهران، ' + faNum(a.loginSamples) + ' ورود آخر)</p>' + activityClockHtml(a.loginHoursTehran) : '');
 }
 /* ===================== کنترل دستی کاربر ===================== */
-const UC_LIMITS = [["gen", "🎨 ساخت تصویر در روز"], ["edit", "✂️ ویرایش تصویر در روز"], ["vision", "🖼️ ارسال عکس در روز (رایگان)"], ["file", "📄 فایل در روز (رایگان)"], ["msg", "💬 پیام در روز (پلن‌دار و بات)"], ["pmsg", "✨ پیام مدل حرفه‌ای در روز"], ["search", "🔎 جستجوی وب در روز"], ["agentRun", "🤖 اجرای ایجنت (رایگان: هفتگی)"], ["agents", "🧩 تعداد ایجنت اختصاصی"]];
+const UC_LIMITS = [["gen", "🎨 ساخت تصویر در روز"], ["edit", "✂️ ویرایش تصویر در روز"], ["vision", "🖼️ ارسال عکس در روز (رایگان)"], ["file", "📄 فایل در روز (رایگان)"], ["msg", "💬 پیام در روز (پلن‌دار و بات)"], ["pmsg", "✨ پیام مدل حرفه‌ای در روز"], ["search", "🔎 جستجوی وب در روز"], ["agentRun", "🤖 اجرای ایجنت (رایگان: هفتگی)"], ["agents", "🧩 تعداد ایجنت اختصاصی"], ["reason", "🧠 پیام Reason در روز (فقط پلن‌دار)"], ["max", "🚀 پیام Max در روز (فقط پلن‌دار)"], ["sms", "✉️ پیامک ایجنت در روز"], ["call", "📞 تماس ایجنت در روز"], ["tsearch", "🔍 جستجوی ایجنت/کار در روز"], ["read", "📖 خواندن صفحه‌ی وب در روز"], ["jobs", "⏰ کارهای زمان‌بندی‌شده‌ی فعال"]];
+const UC_ACT_FA = { "undo:limits": "↩️ بازگشت سقف", "undo:plan": "↩️ بازگشت پلن", "undo:cancel-plan": "↩️ بازگشت لغو پلن", "undo:credit": "↩️ بازگشت اعتبار", "undo:credit-add": "↩️ بازگشت اعتبار", "undo:premium": "↩️ بازگشت تصویر ویژه", limits: "سقف/بستن", plan: "پلن", "cancel-plan": "لغو پلن", credit: "ثبت اعتبار", "credit-add": "اضافه/کسر اعتبار", premium: "تصویر ویژه", "free-credit": "اعتبار رایگان", "reset-usage": "صفر کردن مصرف", logout: "خروج از دستگاه‌ها", "trial-reset": "ریست تست Reason" };
 const UC_BLOCKS = [["chat", "گفتگو (همه‌ی پیام‌ها)"], ["gen", "ساخت تصویر"], ["edit", "ویرایش تصویر"], ["search", "جستجوی وب"], ["file", "فایل"], ["voice", "صدا"], ["agent", "ایجنت"]];
 const UC_INPUT = 'style="width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:inherit;font:inherit"';
 const ucBtn = (act, label) => '<button type="button" class="tk-mini" data-uc="' + act + '">' + label + '</button>';
@@ -1497,8 +1551,9 @@ function ucHtml(d) {
   const num = (id, ph, v) => '<input type="number" inputmode="numeric" min="0" id="' + id + '" placeholder="' + ph + '" value="' + (v === undefined ? "" : escapeHtml(String(v))) + '" ' + UC_INPUT + '>';
   const planName0 = { p7: "Start", p14: "Plus", p30: "Plus Moon", pk: "اعتبار جداگانه" };
   return '<div class="mini-item">پلن: <b>' + escapeHtml(planName0[p.key] || "رایگان") + '</b>' + (p.expiresAt ? (p.expiresAt > Date.now() ? " تا " : " (تمام‌شده) ") + fmtExact(p.expiresAt) : "") + ' · اعتبار ' + faNum(p.creditToman) + ' تومان</div>' +
-    '<p class="tk-sec2">سقف‌ها (خالی = همان سقف عادی)</p>' +
-    UC_LIMITS.map(([k, label]) => { const o = (d.limits || {})[k] || {}; return '<div class="mini-item">' + label + '<div style="display:flex;gap:6px">' + num("ucL_" + k, "خالی", o.v) + '<select id="ucM_' + k + '" ' + UC_INPUT + '><option value="set"' + sel(o.mode, "set") + '>جایگزین سقف</option><option value="add"' + sel(o.mode, "add") + '>اضافه روی سقف</option></select></div></div>'; }).join("") +
+    '<p class="tk-sec2">دلیل تغییر (لازم؛ در دفتر ثبت می‌شود)</p><input type="text" id="ucReason" maxlength="200" placeholder="مثلاً: جبران قطعی، هدیه به همکار..." ' + UC_INPUT + '>' +
+    '<p class="tk-sec2">سقف‌ها (خالی = همان سقف عادی؛ «روز» خالی = بدون تغییر در مدت، ۰ = دائمی)</p>' +
+    UC_LIMITS.map(([k, label]) => { const o = (d.limits || {})[k] || {}; return '<div class="mini-item">' + label + '<div style="display:flex;gap:6px">' + num("ucL_" + k, "خالی", o.v) + '<select id="ucM_' + k + '" ' + UC_INPUT + '><option value="set"' + sel(o.mode, "set") + '>جایگزین سقف</option><option value="add"' + sel(o.mode, "add") + '>اضافه روی سقف</option></select>' + num("ucD_" + k, "روز", "") + '</div>' + (o.until ? '<div class="sub-time">' + (o.until > Date.now() ? "تا " + fmtExact(o.until) : "منقضی‌شده (" + fmtExact(o.until) + ")") + '</div>' : "") + '</div>'; }).join("") +
     '<p class="tk-sec2">بستن قابلیت‌ها (تیک‌خورده = بسته)</p><div>' + UC_BLOCKS.map(([k, label]) => '<label style="display:inline-block;margin:4px 8px;font-size:13px"><input type="checkbox" data-ucblk="' + k + '"' + ((d.block || []).includes(k) ? " checked" : "") + '> ' + label + '</label>').join("") + '</div>' +
     '<div class="order-actions">' + ucBtn("limits", "💾 ذخیره‌ی سقف‌ها و بستن‌ها") + '</div>' +
     '<p class="tk-sec2">پلن و انقضا</p><select id="ucPlan" ' + UC_INPUT + '>' + Object.entries(planName0).map(([k, v]) => '<option value="' + k + '"' + sel(p.key, k) + '>' + v + '</option>').join("") + '</select>' + num("ucDays", "تعداد روز") +
@@ -1506,20 +1561,26 @@ function ucHtml(d) {
     '<div class="order-actions">' + ucBtn("grant", "🎁 دادن پلن (از امروز)") + ucBtn("extend", "⏳ تمدید (روی تاریخ فعلی)") + ucBtn("cancel", "🗑️ لغو پلن") + '</div>' +
     '<label style="display:block;font-size:13px"><input type="checkbox" id="ucWipe"> هنگام لغو، اعتبار هم صفر شود</label>' +
     '<p class="tk-sec2">اعتبار کیف‌پول (عدد دقیق، تومان)</p>' + num("ucCredit", "تومان", p.creditToman) + '<div class="order-actions">' + ucBtn("credit", "ثبت اعتبار") + '</div>' +
+    '<p class="tk-sec2">اضافه یا کم‌کردن اعتبار (عدد منفی = کسر)</p>' + num("ucCreditAdd", "مثلاً 5000 یا -2000", "") + '<div class="order-actions">' + ucBtn("creditadd", "➕➖ اعمال") + '</div>' +
     '<p class="tk-sec2">اعتبار رایگان باقی‌مانده‌ی امروز (۰ تا ' + faNum(d.freeCreditMax) + ')</p>' + num("ucFree", "اعتبار", d.freeCreditLeft) + '<div class="order-actions">' + ucBtn("free", "ثبت اعتبار رایگان") + '</div>' +
     '<p class="tk-sec2">تصویر ویژه‌ی مصرف‌شده در این دوره</p>' + num("ucPrem", "تعداد", p.premiumUsed) + '<div class="order-actions">' + ucBtn("premium", "ثبت") + '</div>' +
     '<p class="tk-sec2">پیام یا هشدار (در «پشتیبانی» کاربر دیده می‌شود)</p><textarea class="tk-reply" id="ucText" maxlength="1500" style="min-height:80px"></textarea><div class="order-actions">' + ucBtn("msg", "📢 ارسال پیام") + ucBtn("warn", "⚠️ ارسال هشدار") + '</div>' +
-    '<p class="tk-sec2">کارهای فوری</p><div class="order-actions">' + ucBtn("reset", "♻️ صفر کردن مصرف امروز") + ucBtn("logout", "🚪 خروج از همه‌ی دستگاه‌ها") + '</div>';
+    '<p class="tk-sec2">کارهای فوری</p><div class="order-actions">' + ucBtn("reset", "♻️ صفر کردن مصرف امروز") + ucBtn("logout", "🚪 خروج از همه‌ی دستگاه‌ها") + ucBtn("trial", "🎟️ تست Reason این هفته را صفر کن (الان " + faNum(d.trialUsed || 0) + " بار)") + '</div>' +
+    '<p class="tk-sec2">تاریخچه‌ی تغییرهای دستی</p>' + ((d.changes || []).length ? (d.changes || []).map(c => '<div class="mini-item">' + escapeHtml(UC_ACT_FA[c.action] || c.action) + ' — ' + fmtExact(c.at) + (c.undone ? " (بازگردانده شد)" : "") + '<div class="sub-time">دلیل: ' + escapeHtml(c.reason || "—") + '</div></div>').join("") : '<div class="note" style="margin:0">هنوز تغییری ثبت نشده.</div>') +
+    '<div class="order-actions">' + ucBtn("undo", "↩️ بازگرداندن آخرین تغییر قابل‌بازگشت") + '</div>';
 }
 function ucBody(act) {
   const v = id => ($(id) ? $(id).value.trim() : "");
   if (act === "limits") {
-    const limits = {}; UC_LIMITS.forEach(([k]) => { if (v("ucL_" + k) !== "") limits[k] = { mode: v("ucM_" + k), v: Number(v("ucL_" + k)) }; });
+    const limits = {}; UC_LIMITS.forEach(([k]) => { if (v("ucL_" + k) !== "") limits[k] = { mode: v("ucM_" + k), v: Number(v("ucL_" + k)), days: v("ucD_" + k) }; });
     return { action: "limits", limits, block: Array.from(document.querySelectorAll("[data-ucblk]")).filter(x => x.checked).map(x => x.dataset.ucblk) };
   }
   if (act === "grant" || act === "extend") return { action: "plan", plan: v("ucPlan"), days: v("ucDays"), extend: act === "extend", addWallet: $("ucWallet").checked };
   if (act === "cancel") return confirm("پلن این کاربر لغو شود؟") ? { action: "cancel-plan", wipeCredit: $("ucWipe").checked } : null;
   if (act === "credit") return { action: "credit", value: v("ucCredit") };
+  if (act === "creditadd") return { action: "credit-add", value: v("ucCreditAdd") };
+  if (act === "trial") return confirm("شمارندهٔ تست Reason این هفتهٔ کاربر صفر شود؟") ? { action: "trial-reset" } : null;
+  if (act === "undo") return confirm("آخرین تغییرِ قابل‌بازگشت برگردانده شود؟") ? { action: "undo" } : null;
   if (act === "free") return { action: "free-credit", value: v("ucFree") };
   if (act === "premium") return { action: "premium", value: v("ucPrem") };
   if (act === "msg" || act === "warn") return { action: "message", text: v("ucText"), warn: act === "warn" };
@@ -1531,6 +1592,11 @@ let ucBusy = false;
 async function ucRun(email, body) {
   const key = savedKey(), holder = $("ucHolder");
   if (!key || !holder || ucBusy || !body) return;
+  if (body.action !== "get" && body.action !== "message") {
+    const rs = $("ucReason") ? $("ucReason").value.trim() : "";
+    if (rs.length < 3) { toast("دلیل لازم است", "اول بالای فرم «دلیل تغییر» را بنویس.", { kind: "bad", icon: "⚠️" }); return; }
+    body = Object.assign({}, body, { reason: rs });
+  }
   ucBusy = true;
   const d = await callPlus(Object.assign({ mode: "admin-user-ctl", adminKey: key, email }, body));
   ucBusy = false;
@@ -1688,10 +1754,10 @@ function applyOrders(data) {
   if (!Array.isArray(ordersData.orders)) ordersData.orders = [];
   renderOrders(); renderHome();
 }
-async function loadOrders(adminKey, silent) {
+async function loadOrders(adminKey, silent, ask) {
   if (!silent) $("ordersHolder").innerHTML = '<div class="loading">در حال بارگذاری...</div>';
-  const data = await callPlus({ mode: "admin-card-orders", adminKey });
-  if (!data.ok) { if (!silent) $("ordersHolder").innerHTML = '<div class="empty">' + escapeHtml(data.network ? "اتصال به Worker پلاس برقرار نشد." : (data.message || "دریافت پرداخت‌ها ناموفق بود.")) + '</div>'; return false; }
+  const data = await callPlus({ mode: "admin-card-orders", adminKey, ask: ask === true });
+  if (!data.ok) { if (!silent) $("ordersHolder").innerHTML = '<div class="empty">' + escapeHtml(data.section ? "این بخش رمز جدا دارد؛ تب «پرداخت‌ها» را دوباره باز کن تا رمز خواسته شود." : data.network ? "اتصال به Worker پلاس برقرار نشد." : (data.message || "دریافت پرداخت‌ها ناموفق بود.")) + '</div>'; return false; }
   applyOrders(data);
   if (!tabTouched && data.counts && data.counts.submitted > 0) { setTab("orders"); tabTouched = true; }
   return true;
@@ -2661,7 +2727,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "botsQ") loadBotUsers(); });
 
-const TAB_HOOKS = { agent: () => loadAgentUsage(), ctl: () => loadCtl(), free: () => loadFree(), err: () => { loadErr(); loadProv(); }, stats: () => loadStats(), disc: () => { loadDisc(); if (!$("dsPresets").children.length) { $("dsPresets").innerHTML = DS_PRESETS.map((p, i) => '<button type="button" class="tk-mini" data-pre="' + i + '">' + p[0] + '</button>').join(""); dsFill(null); } }, voice: () => loadFbv(), bots: () => loadBots(), ux: () => loadUx(), survey: () => loadSurveys() };
+const TAB_HOOKS = { agent: () => loadAgentUsage(), ctl: () => loadCtl(), free: () => loadFree(), err: () => { loadErr(); loadProv(); }, stats: () => loadStats(), disc: () => { loadDisc(); if (!$("dsPresets").children.length) { $("dsPresets").innerHTML = DS_PRESETS.map((p, i) => '<button type="button" class="tk-mini" data-pre="' + i + '">' + p[0] + '</button>').join(""); dsFill(null); } }, voice: () => loadFbv(), bots: () => loadBots(), ux: () => loadUx(), survey: () => loadSurveys(), orders: () => { if (!ordersData && savedKey()) loadOrders(savedKey(), false, true).then(ok => { if (ok) renderOrders(); }); }, sess: () => { if (!$("seBody").dataset.loaded) loadSess(); } };
 document.addEventListener("click", async e => {
   const t = e.target.closest ? e.target.closest("button") : null; if (!t) return;
   const key = savedKey();
@@ -2690,6 +2756,7 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "cpKi
 
 /* ===================== تب‌ها و ورود ===================== */
 const SECTION_META = {
+  sess: ["نشست‌ها", "ورودهای کاربر و ادمین، دستگاه‌ها و بستن نشست"],
   home: ["نمای کلی", "همه‌چیز Suvreno یک‌جا، لحظه‌ای"],
   feedback: ["بازخوردها", "لایک و دیس‌لایک کاربرها همراه با دلیلشان"],
   orders: ["پرداخت‌ها", "تأیید یا ردِ سفارش‌های کارت‌به‌کارت"],
@@ -2708,7 +2775,7 @@ const SECTION_META = {
   ux: ["رفتار کاربران", "قابلیت‌های پراستفاده، موضوع گفتگوها، ساعت‌های شلوغی و خطر ریزش"],
   survey: ["نظرسنجی اشتراک", "نظر خریدارها درباره‌ی پلن‌ها: امتیاز، نقاط قوت و ضعف"]
 };
-const TABMAP = { home: ["tabHome", "viewHome"], feedback: ["tabFeedback", "viewFeedback"], orders: ["tabOrders", "viewOrders"], tickets: ["tabTickets", "viewTickets"], subs: ["tabSubs", "viewSubs"], users: ["tabUsers", "viewUsers"], learn: ["tabLearn", "viewLearn"], free: ["tabFree", "viewFree"], err: ["tabErr", "viewErr"], stats: ["tabStats", "viewStats"], disc: ["tabDisc", "viewDisc"], voice: ["tabVoice", "viewVoice"], agent: ["tabAgent", "viewAgent"], ctl: ["tabCtl", "viewCtl"], bots: ["tabBots", "viewBots"], ux: ["tabUx", "viewUx"], survey: ["tabSurvey", "viewSurvey"] };
+const TABMAP = { home: ["tabHome", "viewHome"], feedback: ["tabFeedback", "viewFeedback"], orders: ["tabOrders", "viewOrders"], tickets: ["tabTickets", "viewTickets"], subs: ["tabSubs", "viewSubs"], users: ["tabUsers", "viewUsers"], learn: ["tabLearn", "viewLearn"], free: ["tabFree", "viewFree"], err: ["tabErr", "viewErr"], stats: ["tabStats", "viewStats"], disc: ["tabDisc", "viewDisc"], voice: ["tabVoice", "viewVoice"], agent: ["tabAgent", "viewAgent"], ctl: ["tabCtl", "viewCtl"], bots: ["tabBots", "viewBots"], ux: ["tabUx", "viewUx"], survey: ["tabSurvey", "viewSurvey"], sess: ["tabSess", "viewSess"] };
 function setTab(name) {
   if (!TABMAP[name]) return;
   Object.keys(TABMAP).forEach(k => {
@@ -2915,6 +2982,36 @@ setInterval(async () => {
   const r = await callPlus({ mode: "admin-refresh", adminKey: k });
   if (r.ok && r.token) { try { sessionStorage.setItem(KEY_STORAGE, r.token); } catch {} }
 }, 60000);
+
+/* ---- نشست‌ها (ورودها) ---- */
+const sessDate = ms => {
+  const d = new Date(ms);
+  let fa = "", gt = "";
+  try { fa = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d); } catch { fa = d.toISOString().slice(0, 16); }
+  try { gt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d).replace(",", ""); } catch { gt = ""; }
+  return '<div>' + escapeHtml(fa) + ' <span class="sub-time">(تهران)</span></div><div class="sub-time ltr">' + escapeHtml(gt) + ' Tehran · ' + escapeHtml(d.toISOString().slice(0, 16).replace("T", " ")) + ' UTC</div>';
+};
+async function loadSess() {
+  const key = savedKey(), box = $("seBody"); if (!key) return;
+  box.innerHTML = '<div class="loading">در حال گرفتن...</div>';
+  const d = await callPlus({ mode: "admin-sessions", adminKey: key, kind: $("seKind").value, result: $("seRes").value, days: Number($("seDays").value), q: $("seQ").value.trim() });
+  if (!d.ok) { box.innerHTML = '<div class="note" style="margin:0">' + escapeHtml(d.message || "دریافت نشد.") + '</div>'; return; }
+  box.dataset.loaded = "1";
+  const rows = d.rows.concat(d.plain || []).sort((a, b) => b.at - a.at);
+  const tbl = rows.length ? '<div class="data-table-wrap"><table><thead><tr><th>زمان</th><th>نوع</th><th>نتیجه</th><th>ایمیل</th><th>دستگاه</th><th>IP (بخشی)</th></tr></thead><tbody>' + rows.map(r => '<tr><td data-label="زمان">' + sessDate(r.at) + '</td><td data-label="نوع">' + (r.kind === "admin" ? "👑 ادمین" : "👤 کاربر") + '</td><td data-label="نتیجه">' + (r.ok ? "✅ موفق" : '<span style="color:#e5484d">❌ ناموفق</span>') + '</td><td data-label="ایمیل"><span class="ltr">' + escapeHtml(r.email || "—") + '</span></td><td data-label="دستگاه">' + escapeHtml(r.label || "—") + (r.dev ? ' <span class="sub-time ltr">' + escapeHtml(r.dev) + '</span>' : "") + '</td><td data-label="IP"><span class="ltr">' + escapeHtml(r.ip || "—") + '</span>' + (r.ipHash ? ' <span class="sub-time ltr">#' + escapeHtml(r.ipHash) + '</span>' : "") + '</td></tr>').join("") + '</tbody></table></div>' : '<div class="empty">ورودی در این بازه ثبت نشده.</div>';
+  const act = (d.active || []).length ? '<p class="tk-sec2" style="margin-top:12px">نشست‌های فعال (' + faNum(d.activeTotal) + ')</p>' + d.active.map(a => '<div class="mini-item"><span class="ltr">' + escapeHtml(a.email || "—") + '</span> — شروع ' + fmtExact(a.at) + ' — انقضا ' + fmtExact(a.exp) + ' <button type="button" class="tk-mini" data-serev="' + a.sid + '">🚪 بستن</button></div>').join("") : "";
+  box.innerHTML = tbl + act;
+}
+$("seGo").addEventListener("click", loadSess);
+$("seReload").addEventListener("click", loadSess);
+$("seBody").addEventListener("click", async e => {
+  const b = e.target.closest("[data-serev]"); if (!b) return;
+  const reason = (window.prompt("دلیل بستن این نشست را بنویس:") || "").trim();
+  if (reason.length < 3) { toast("دلیل لازم است", "حداقل ۳ حرف بنویس.", { kind: "bad", icon: "⚠️" }); return; }
+  b.disabled = true;
+  const r = await callPlus({ mode: "admin-session-revoke", adminKey: savedKey(), sid: Number(b.dataset.serev), reason });
+  if (r.ok) { toast("نشست بسته شد", "", { icon: "✅", ms: 2500 }); loadSess(); } else { b.disabled = false; toast("انجام نشد", r.message || "", { kind: "bad", icon: "⚠️" }); }
+});
 
 (function init() {
   const saved = savedKey();

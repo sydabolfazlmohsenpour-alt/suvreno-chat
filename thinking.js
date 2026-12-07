@@ -105,8 +105,11 @@
       b.appendChild(el("span", "st-txt")); b.appendChild(el("span", "st-more", en() ? "›" : "‹"));
       b.dir = en() ? "ltr" : "rtl";
       b.addEventListener("click", openPanel);
-      row.classList.add("st-on");
-      col.appendChild(b);
+      /* کادر ساخت/ویرایش تصویر: متن‌های چرخان خودِ کادر دیده می‌شوند؛ خط جداگانه زیر کادر نمی‌آید */
+      if (!row.querySelector(".am-image-work-bubble")) {
+        row.classList.add("st-on");
+        col.appendChild(b);
+      }
       S.row = row; S.line = b;
       if (window.amFollow) window.amFollow(); else box.scrollTop = box.scrollHeight;
     }

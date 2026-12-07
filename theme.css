@@ -673,3 +673,48 @@ html[data-color="forest"]{
 
 /* صفحه‌ی ورود در حالت روشن: عنوان با رنگ‌های «جوهری» (کنتراست بهتر روی سفید) */
 [data-theme="light"] .auth-title{ background-image:linear-gradient(120deg,var(--ac2-ink),var(--ac-ink)); }
+
+
+/* ===== کادر «در حال ساخت / ویرایش تصویر» — طراحی تازه (تم جدید) ===== */
+.message.ai .bubble-col:has(.am-image-work-bubble){
+  width:min(78vw,300px) !important;max-width:100% !important;min-width:min(78vw,300px) !important;
+}
+.am-image-work-bubble{
+  display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;
+  gap:14px !important;
+  width:100% !important;min-width:0 !important;max-width:100% !important;
+  height:auto !important;min-height:0 !important;aspect-ratio:1/1 !important;
+  margin:8px 0 !important;padding:22px 16px 20px !important;
+  border-radius:28px !important;border:1px solid rgba(var(--ac1-rgb),.38) !important;border-right-width:1px !important;
+  background:
+    radial-gradient(circle at 50% 42%,rgba(var(--ac1-rgb),.22),transparent 62%),
+    linear-gradient(165deg,rgba(var(--ac1-rgb),.14),rgba(var(--ac3-rgb),.10) 55%,rgba(var(--ac2-rgb),.14)) !important;
+  box-shadow:0 14px 40px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.04) inset,0 0 34px rgba(var(--ac1-rgb),.14) !important;
+  position:relative;overflow:hidden;
+}
+.am-image-work-bubble::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);
+  background-size:260% 100%;animation:svImgShimmer 2.8s ease-in-out infinite;
+}
+@keyframes svImgShimmer{ 0%{background-position:130% 0} 100%{background-position:-130% 0} }
+.am-image-work-bubble .am-logo-anim{
+  order:1 !important;flex:none !important;
+  width:112px !important;height:112px !important;
+  margin:0 !important;z-index:1;
+}
+.am-image-work-bubble .am-logo-anim--thinking{ perspective:380px; }
+.am-image-work-bubble .am-image-work-label{
+  order:2 !important;width:100% !important;padding:0 6px !important;margin:0 !important;
+  font-size:calc(14px * var(--fs,1)) !important;font-weight:700 !important;line-height:1.8 !important;
+  text-align:center !important;color:var(--btn-accent) !important;z-index:1;
+  min-height:3.6em;display:flex;align-items:center;justify-content:center;
+}
+.edit-status.am-image-work-bubble{ width:min(78vw,280px) !important;margin-inline:auto !important; }
+[data-theme="light"] .am-image-work-bubble{
+  box-shadow:0 10px 28px rgba(20,60,70,.12),0 0 0 1px rgba(255,255,255,.5) inset !important;
+}
+@media (max-width:360px){
+  .am-image-work-bubble .am-logo-anim{ width:92px !important;height:92px !important; }
+}
+@media (prefers-reduced-motion:reduce){ .am-image-work-bubble::before{ animation:none; } }
