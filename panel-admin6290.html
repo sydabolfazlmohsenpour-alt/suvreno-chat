@@ -558,6 +558,7 @@ tbody tr:last-child td{border-bottom:0}
       <div class="stat-card"><b id="startBuyers">-</b><span>خریدار Start</span></div>
       <div class="stat-card"><b id="plusBuyers">-</b><span>خریدار Plus</span></div>
       <div class="stat-card"><b id="moonBuyers">-</b><span>خریدار Plus Moon</span></div>
+      <div class="stat-card"><b id="proBuyers">-</b><span>خریدار Pro</span></div>
       <div class="stat-card"><b id="activeNow">-</b><span>اشتراک فعال فعلی</span></div>
       <div class="stat-card"><b id="packBuyers">-</b><span>خریدار اعتبار جداگانه</span></div>
       <div class="stat-card"><b id="packActive">-</b><span>اعتبار جداگانه‌ی فعال فعلی</span></div>
@@ -876,8 +877,8 @@ function fmtAgo(ts) {
   return faNum(Math.floor(d / 365)) + " سال پیش";
 }
 const isPackKey = p => /^c\d+$/.test(String(p || ""));
-const planName = p => p === "p7" ? "Start" : p === "p30" ? "Plus Moon" : isPackKey(p) ? "اعتبار " + faNum(Number(String(p).slice(1)) * 1000) : "Plus";
-const planBadge = p => p === "p7" ? '<span class="badge badge-start">Start</span>' : isPackKey(p) ? '<span class="badge badge-refund" style="background:rgba(80,200,160,.18);color:#6fe0b8;border-color:rgba(80,200,160,.45)">' + planName(p) + '</span>' : (p === "p30" ? '<span class="badge badge-plus">Plus Moon</span>' : '<span class="badge badge-plus">Plus</span>');
+const planName = p => p === "p7" ? "Start" : p === "p30" ? "Plus Moon" : p === "pro" ? "Pro" : isPackKey(p) ? "اعتبار " + faNum(Number(String(p).slice(1)) * 1000) : "Plus";
+const planBadge = p => p === "p7" ? '<span class="badge badge-start">Start</span>' : isPackKey(p) ? '<span class="badge badge-refund" style="background:rgba(80,200,160,.18);color:#6fe0b8;border-color:rgba(80,200,160,.45)">' + planName(p) + '</span>' : (p === "pro" ? '<span class="badge badge-plus">Pro</span>' : p === "p30" ? '<span class="badge badge-plus">Plus Moon</span>' : '<span class="badge badge-plus">Plus</span>');
 const dayKey = ms => Math.floor((ms + TZ) / DAY);
 const toISO = ts => { const ms = toMs(ts); return ms ? new Date(ms).toISOString() : ""; };
 const nowTime = () => { try { return new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
@@ -1296,9 +1297,9 @@ function fillRevenue(ids) {
 function renderSubs() {
   const holder = $("subsHolder"), o = overview;
   if (!o || !o.subs) return;
-  const P = o.subs.plans || {}, p7 = P.p7 || {}, p14 = P.p14 || {}, p30 = P.p30 || {};
+  const P = o.subs.plans || {}, p7 = P.p7 || {}, p14 = P.p14 || {}, p30 = P.p30 || {}, pro = P.pro || {};
   $("startBuyers").textContent = faNum(p7.buyers);
-  $("plusBuyers").textContent = faNum(p14.buyers); $("moonBuyers").textContent = faNum(p30.buyers);
+  $("plusBuyers").textContent = faNum(p14.buyers); $("moonBuyers").textContent = faNum(p30.buyers); if ($("proBuyers")) $("proBuyers").textContent = faNum(pro.buyers);
   $("activeNow").textContent = faNum(o.subs.activeNow);
   const PK = o.subs.packs || {};
   $("packBuyers").textContent = faNum(PK.buyers || 0);
@@ -1317,8 +1318,8 @@ function renderSubs() {
       <td data-label="تاریخ خرید">${fmtDay(x.paidAt)}<span class="sub-time">${fmtAgo(x.paidAt)}</span></td>
       <td data-label="مبلغ">${faNum(x.amount)} تومان</td>
     </tr>`).join("");
-  const totalOk = (p7.purchases || 0) + (p14.purchases || 0) + (p30.purchases || 0);
-  const totalAll = totalOk + (p7.refunded || 0) + (p14.refunded || 0) + (p30.refunded || 0);
+  const totalOk = (p7.purchases || 0) + (p14.purchases || 0) + (p30.purchases || 0) + (pro.purchases || 0);
+  const totalAll = totalOk + (p7.refunded || 0) + (p14.refunded || 0) + (p30.refunded || 0) + (pro.refunded || 0);
   const more = totalAll > all.length ? ` (${faNum(o.limit || all.length)} مورد آخر نمایش داده می‌شود)` : "";
   holder.innerHTML = `<p class="sec-title">لیست خریدها — ${faNum(totalOk)} خرید موفق${more}</p>
     <div class="data-table-wrap"><table><thead><tr><th>پلن</th><th>نام</th><th>ایمیل</th><th>تاریخ خرید</th><th>مبلغ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -1526,7 +1527,7 @@ function liveCardHtml(d) {
   if (!d) return '<div class="note" style="margin:0">اتصال برقرار نشد.</div>';
   if (!d.ok) return '<div class="note" style="margin:0">' + escapeHtml(d.message || "دریافت نشد.") + '</div>';
   const p = d.plan || {}, a = d.activity || {};
-  const planLabel = p.key === "p7" ? "Start" : p.key === "p14" ? "Plus" : p.key === "p30" ? "Plus Moon" : p.key === "pk" ? "اعتبار باقی‌مانده" : "رایگان";
+  const planLabel = p.key === "p7" ? "Start" : p.key === "p14" ? "Plus" : p.key === "p30" ? "Plus Moon" : p.key === "pro" ? "Pro" : p.key === "pk" ? "اعتبار باقی‌مانده" : "رایگان";
   const planChip = p.key ? ('<span class="badge ' + (p.active ? "badge-plus" : "badge-mute") + '">' + planLabel + (p.active ? "" : " · منقضی") + '</span>') : '<span class="badge badge-mute">رایگان</span>';
   const walletChip = p.creditToman ? faNum(p.creditToman) + " تومان" : "—";
   const chip = (emo, label, val) => '<div class="stat-card" style="min-width:0"><b>' + emo + ' ' + val + '</b><span>' + label + '</span></div>';
@@ -1549,7 +1550,7 @@ const ucBtn = (act, label) => '<button type="button" class="tk-mini" data-uc="' 
 function ucHtml(d) {
   const p = d.plan || {}, sel = (v, c) => v === c ? " selected" : "";
   const num = (id, ph, v) => '<input type="number" inputmode="numeric" min="0" id="' + id + '" placeholder="' + ph + '" value="' + (v === undefined ? "" : escapeHtml(String(v))) + '" ' + UC_INPUT + '>';
-  const planName0 = { p7: "Start", p14: "Plus", p30: "Plus Moon", pk: "اعتبار جداگانه" };
+  const planName0 = { p7: "Start", p14: "Plus", p30: "Plus Moon", pro: "Pro", pk: "اعتبار جداگانه" };
   return '<div class="mini-item">پلن: <b>' + escapeHtml(planName0[p.key] || "رایگان") + '</b>' + (p.expiresAt ? (p.expiresAt > Date.now() ? " تا " : " (تمام‌شده) ") + fmtExact(p.expiresAt) : "") + ' · اعتبار ' + faNum(p.creditToman) + ' تومان</div>' +
     '<p class="tk-sec2">دلیل تغییر (لازم؛ در دفتر ثبت می‌شود)</p><input type="text" id="ucReason" maxlength="200" placeholder="مثلاً: جبران قطعی، هدیه به همکار..." ' + UC_INPUT + '>' +
     '<p class="tk-sec2">سقف‌ها (خالی = همان سقف عادی؛ «روز» خالی = بدون تغییر در مدت، ۰ = دائمی)</p>' +
@@ -2096,7 +2097,7 @@ function renderHome() {
       $("chSignup").innerHTML = barChart(lastDays(14, usersAll(), u => u.createdAt, () => 1), "", false);
     }
     if (o && o.subs) {
-      const P = o.subs.plans || {}, s = (P.p7 && P.p7.buyers) || 0, p = ((P.p14 && P.p14.buyers) || 0) + ((P.p30 && P.p30.buyers) || 0);
+      const P = o.subs.plans || {}, s = (P.p7 && P.p7.buyers) || 0, p = ((P.p14 && P.p14.buyers) || 0) + ((P.p30 && P.p30.buyers) || 0) + ((P.pro && P.pro.buyers) || 0);
       set("hmActive", faNum(o.subs.activeNow)); set("hmBuyers", faNum(s + p));
       set("hmStart", faNum(s)); set("hmPlus", faNum(p));
       set("hmPlanTxt", s + p ? faNum(s + p) + " خریدار" : "—");

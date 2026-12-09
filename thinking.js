@@ -1,11 +1,9 @@
 /* =====================================================================
    Suvreno — «الان دارم چه‌کار می‌کنم؟»
-   وقتی لوگوی انتظار دیده می‌شود، زیرش یک خط توضیحِ مخصوصِ همان درخواست می‌آید؛
-   با لمس آن، همه‌ی مرحله‌ها در یک پنل (با دکمه‌ی ×) دیده می‌شوند.
-   - زبان: همان زبان انتخابی کاربر (AM_LANG_PREF).
-   - متن اول از خودِ درخواست ساخته می‌شود؛ اگر جواب طول کشید و کاربر وارد حساب بود،
-     توضیح دقیق‌تر از Worker (plus-think) گرفته می‌شود.
-   - جست‌وجوی وب فقط وقتی نوشته می‌شود که واقعاً انجام می‌شود (علامت از plus.js).
+   زیر لوگوی انتظار، توضیحی می‌آید که هوش مصنوعی برای همان پیام نوشته است (Worker: plus-think).
+   - هیچ متن آماده/ثابتی وجود ندارد؛ تا متن نرسیده فقط لوگو دیده می‌شود.
+   - زبان: همان زبان انتخابی کاربر (AM_LANG_PREF). با لمس خط، همه‌ی مرحله‌ها در یک پنل دیده می‌شوند.
+   - فقط برای کاربرِ وارد‌شده. علامت 🌐 فقط وقتی می‌آید که جست‌وجو واقعاً انجام می‌شود.
    هر خطایی اینجا رخ بده، خودِ چت دست‌نخورده کار می‌کند.
    ===================================================================== */
 (function () {
@@ -15,7 +13,7 @@
     var PLUS_URL = "https://suvreno-plus.sydabolfazlmohsenpour.workers.dev/";
     var MAIN_URL = "https://suvreno.sydabolfazlmohsenpour.workers.dev/";
     var MODES = { chat: 1, search: 1, image: 1, "generate-image": 1, "file-analysis": 1, "multi-attach": 1 };
-    var PLAN_AFTER = 2500, STEP_EVERY = 3500;
+    var PLAN_AFTER = 150, STEP_EVERY = 3500;
     var box = document.getElementById("messages");
     if (!box) return;
     var S = null, ctx = null, searching = false, panel = null;
@@ -35,55 +33,24 @@
     }
     function request() { return String((ctx && ctx.message) || domText() || "").slice(0, 1000); }
 
-    function kind(row, q) {
-      var m = ctx ? ctx.mode : "";
+    function kind(row) {
       if (row.querySelector(".am-image-work-bubble")) return ctx && ctx.edit ? "edit" : "image";
-      if (m === "file-analysis" || (ctx && ctx.files)) return "file";
+      if (ctx && (ctx.mode === "file-analysis" || ctx.files)) return "file";
       if (ctx && ctx.hasImage) return "vision";
-      if (searching) return "search";
-      if (/ترجمه|translate/i.test(q)) return "translate";
-      if (/کد|برنامه ?نویس|تابع|خطا|ارور|python|javascript|html|css|\bcode\b|\bbug\b/i.test(q)) return "code";
-      if (/بنویس|نامه|مقاله|کپشن|متن|ایمیل|داستان|شعر|\bwrite\b|\bdraft\b/i.test(q)) return "write";
-      if (/حساب کن|محاسبه|معادله|درصد|[0-9۰-۹]\s*[+*×÷\/=^]\s*[0-9۰-۹]|calculate|solve/i.test(q)) return "math";
-      return "answer";
+      return searching ? "search" : "answer";
     }
 
-    /* مرحله‌های موقت (پیش از رسیدن توضیح دقیق) — همیشه موضوعِ خودِ کاربر در آن‌هاست */
-    function localSteps(k, q) {
-      var s = short(q, 42), a = s ? t("«" + s + "»", "“" + s + "”") : t("درخواستت", "your request");
-      var M = {
-        search: [t("می‌گردم دنبال ", "Searching the web for ") + a, t("منبع‌ها را می‌خوانم و مقایسه می‌کنم", "Reading and comparing sources"), t("از نتیجه‌ها جواب را می‌سازم", "Building the answer from the results")],
-        file: [t("فایلت را باز می‌کنم", "Opening your file"), t("بخش‌های مربوط به " + a + " را پیدا می‌کنم", "Finding the parts about " + a), t("نتیجه را مرتب می‌نویسم", "Writing up the result")],
-        vision: [t("عکست را با دقت نگاه می‌کنم", "Looking closely at your picture"), t("چیزهای مربوط به " + a + " را بررسی می‌کنم", "Checking what matters for " + a), t("جواب را می‌نویسم", "Writing the answer")],
-        image: [t("صحنه‌ی " + a + " را طراحی می‌کنم", "Composing " + a), t("تصویر ساخته می‌شود", "Rendering the picture"), t("منتظر رسیدن تصویر", "Waiting for the picture")],
-        edit: [t("تغییرِ " + a + " را روی عکس اعمال می‌کنم", "Applying " + a + " to your picture"), t("تصویر تازه ساخته می‌شود", "Rendering the new picture"), t("منتظر رسیدن تصویر", "Waiting for the picture")],
-        translate: [t("متن را می‌خوانم: " + a, "Reading the text: " + a), t("معنی و لحن را منتقل می‌کنم", "Carrying over meaning and tone"), t("ترجمه را روان می‌کنم", "Polishing the translation")],
-        code: [t("مسئله را بررسی می‌کنم: " + a, "Analyzing: " + a), t("راه‌حل و کد را می‌نویسم", "Writing the solution and code"), t("خطاهای احتمالی را مرور می‌کنم", "Reviewing for mistakes")],
-        write: [t("خواسته‌ات را مشخص می‌کنم: " + a, "Pinning down: " + a), t("ساختار و لحن متن را می‌چینم", "Planning structure and tone"), t("متن را می‌نویسم و مرتب می‌کنم", "Writing and tidying the text")],
-        math: [t("داده‌های مسئله را جدا می‌کنم: " + a, "Extracting the numbers: " + a), t("قدم‌به‌قدم حساب می‌کنم", "Working through it step by step"), t("جواب را کنترل می‌کنم", "Checking the result")],
-        answer: [t("دارم روی " + a + " فکر می‌کنم", "Thinking about " + a), t("نکته‌های مهم را کنار هم می‌گذارم", "Gathering the key points"), t("جواب را می‌نویسم", "Writing the answer")]
-      };
-      return M[k] || M.answer;
-    }
-
-    function steps() {
-      var list = S.plan || localSteps(S.kind, S.q);
-      if (searching && S.plan && S.kind !== "search") list = [t("در وب جست‌وجو می‌کنم", "Searching the web")].concat(list);
-      return list;
-    }
-    function index() { return Math.min(Math.floor((Date.now() - S.stepFrom) / STEP_EVERY), steps().length - 1); }
+    function steps() { return S.plan || []; }
+    function index() { return Math.max(0, Math.min(Math.floor((Date.now() - S.stepFrom) / STEP_EVERY), steps().length - 1)); }
     function secs() { var n = Math.round((Date.now() - S.start) / 1000); return en() ? n + "s" : n.toLocaleString("fa-IR") + " ثانیه"; }
-    function nowText() {
-      var list = steps(), i = index(), txt = list[i];
-      if (Date.now() - S.stepFrom > STEP_EVERY * (list.length + 3)) txt = t("کمی بیشتر طول کشید؛ هنوز مشغولم: ", "Taking longer than usual, still on: ") + txt;
-      return txt;
-    }
+    function nowText() { return (searching ? "🌐 " : "") + steps()[index()]; }
 
     function css() {
       if (document.getElementById("suvThinkCss")) return;
       var st = el("style"); st.id = "suvThinkCss";
       st.textContent = ".st-line{display:flex;align-items:center;gap:8px;max-width:min(420px,82vw);margin-top:6px;padding:8px 12px;border-radius:14px;border:1px solid rgba(var(--ac1-rgb,123,92,255),.35);background:rgba(var(--ac1-rgb,123,92,255),.08);color:inherit;font:inherit;font-size:13px;line-height:1.8;text-align:start;cursor:pointer}"
         + ".st-txt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;background:linear-gradient(90deg,currentColor 35%,rgba(var(--ac1-rgb,123,92,255),1) 50%,currentColor 65%);background-size:250% 100%;animation:stShine 2.4s linear infinite}.st-more{opacity:.6;font-size:16px;flex:none}"
+        + ".am-image-work-bubble .st-line{order:2;z-index:1;margin:0}"
         + ".st-txt span{opacity:1}.st-in{animation:stIn .35s ease}@keyframes stIn{from{opacity:0;transform:translateY(4px)}}@keyframes stShine{from{background-position:100% 0}to{background-position:-150% 0}}"
         + "@supports (-webkit-background-clip:text){.st-txt{-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}"
         + ".am-thinking-row.st-on .am-image-work-label,.am-thinking-row.st-on .plus-search-label{display:none}"
@@ -105,18 +72,21 @@
       b.appendChild(el("span", "st-txt")); b.appendChild(el("span", "st-more", en() ? "›" : "‹"));
       b.dir = en() ? "ltr" : "rtl";
       b.addEventListener("click", openPanel);
-      /* کادر ساخت/ویرایش تصویر: متن‌های چرخان خودِ کادر دیده می‌شوند؛ خط جداگانه زیر کادر نمی‌آید */
-      if (!row.querySelector(".am-image-work-bubble")) {
-        row.classList.add("st-on");
-        col.appendChild(b);
-      }
-      S.row = row; S.line = b;
+      S.row = row; S.line = b; S.host = row.querySelector(".am-image-work-bubble") || col;
+    }
+
+    /* خط فقط وقتی متن هوش مصنوعی رسیده باشد اضافه می‌شود؛ آن‌وقت متن ثابتِ کادر تصویر/جست‌وجو هم پنهان می‌شود */
+    function mount() {
+      if (S.line.isConnected) return;
+      S.row.classList.add("st-on");
+      S.host.appendChild(S.line);
       if (window.amFollow) window.amFollow(); else box.scrollTop = box.scrollHeight;
     }
 
     function render() {
       if (!S) return;
-      if (S.row && S.row.isConnected) {
+      if (S.plan && S.row && S.row.isConnected) {
+        mount();
         var tx = S.line.firstChild, v = nowText();
         if (tx.textContent !== v) { tx.textContent = v; S.line.classList.remove("st-in"); void S.line.offsetWidth; S.line.classList.add("st-in"); }
       }
@@ -160,15 +130,15 @@
     }
 
     function askPlan(session) {
-      if (session !== S || S.asked || !token() || !S.q || S.q.length < 8) return;
-      if (S.kind === "image" || S.kind === "edit" || !window.fetch) return;
+      if (session !== S || S.asked || !token() || S.q.length < 2 || !window.fetch) return;
       S.asked = true;
-      rawFetch(PLUS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "plus-think", sessionToken: token(), text: S.q.slice(0, 600), kind: S.kind, search: searching, lang: en() ? "en" : "fa" }) })
+      /* text/plain تا مرورگر درخواستِ اضافه‌ی OPTIONS نفرستد (صرفه‌جویی در سقف درخواست‌ها) */
+      rawFetch(PLUS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ mode: "plus-think", sessionToken: token(), text: S.q.slice(0, 400), kind: S.kind, search: searching, lang: en() ? "en" : "fa" }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (session !== S || !j || !j.ok || !Array.isArray(j.steps)) return;
-          var list = j.steps.filter(function (s) { return typeof s === "string" && s.trim(); }).slice(0, 5);
-          if (list.length < 2) return;
+          var list = j.steps.filter(function (s) { return typeof s === "string" && s.trim(); }).slice(0, 3);
+          if (!list.length) return;
           S.plan = list; S.stepFrom = Date.now(); render();
         })
         .catch(function () { });
@@ -178,12 +148,11 @@
       css();
       S = { start: Date.now(), stepFrom: Date.now(), q: "", kind: "answer", plan: null, asked: false, ended: false };
       S.q = domText();
-      S.kind = kind(row, S.q);
+      S.kind = kind(row);
       attach(row);
       var me = S;
       me.tick = setInterval(render, 700);
       me.planTimer = setTimeout(function () { askPlan(me); }, PLAN_AFTER);
-      render();
     }
     function end() {
       if (!S) return;
@@ -195,11 +164,13 @@
       var rows = box.querySelectorAll(".am-thinking-row"), row = rows[rows.length - 1];
       if (!row) { end(); return; }
       if (!S) { start(row); return; }
-      if (S.row !== row) { attach(row); S.kind = kind(row, S.q); render(); }
+      if (S.row !== row) { S.line.remove(); attach(row); S.kind = kind(row); render(); }
     }
     function refresh() {
       if (!S) return;
-      S.q = request(); S.kind = kind(S.row, S.q); render();
+      S.q = request(); S.kind = kind(S.row); render();
+      /* اگر موقع شروع هنوز متن پیام معلوم نبود، حالا که معلوم شد بپرس */
+      var me = S; clearTimeout(me.planTimer); me.planTimer = setTimeout(function () { askPlan(me); }, PLAN_AFTER);
     }
 
     /* نوع و متن درخواست از همان درخواستی که برنامه می‌فرستد خوانده می‌شود (بدون تغییر در آن) */
@@ -220,7 +191,7 @@
 
     window.SuvThink = {
       /* علامت «خاموش» نادیده گرفته می‌شود: درخواست‌های پس‌زمینه زود خاموشش می‌کنند؛ تا پایان همین پیام معتبر است */
-      search: function (v) { if (!v || searching || !S) return; searching = true; S.stepFrom = Date.now(); refresh(); }
+      search: function (v) { if (!v || searching || !S) return; searching = true; refresh(); }
     };
     new MutationObserver(sync).observe(box, { childList: true, subtree: true });
     sync();
