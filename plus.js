@@ -183,7 +183,7 @@
 #plusPage table{width:100%;border-collapse:collapse;font-size:calc(12.5px * var(--fs,1))}
 #plusPage th,#plusPage td{padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.09);text-align:center;vertical-align:middle}
 #plusPage th:first-child,#plusPage td:first-child{text-align:start;font-weight:600}
-#plusPage th.pl{color:var(--ac-soft)}#plusPage td.pl{color:#fff;font-weight:700;background:rgba(var(--ac3-rgb),.12)}#plusPage th.mo{color:var(--ac-soft)}#plusPage td.mo{color:#fff;font-weight:700;background:rgba(var(--ac2-rgb),.16)}
+#plusPage th.pl{color:var(--ac-soft)}#plusPage td.pl{color:#fff;font-weight:700;background:rgba(var(--ac3-rgb),.12)}#plusPage th.mo{color:var(--ac-soft)}#plusPage td.mo{color:#fff;font-weight:700;background:rgba(var(--ac2-rgb),.16)}#plusPage th.pr{color:#ffcf5c}#plusPage td.pr{color:#fff;font-weight:700;background:rgba(255,196,60,.14)}
 #plusPage td.fr{opacity:.65}
 #plusPage .pp-note{margin-top:14px;font-size:calc(11.5px * var(--fs,1));opacity:.6;text-align:center;line-height:1.7}
 #plusPage .pp-pay{display:block;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:16px;padding:15px;font-size:calc(16px * var(--fs,1));font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--ac1),var(--ac3))}
@@ -206,6 +206,10 @@
 .pp-plan{position:relative;display:flex;flex-direction:column;padding:16px 10px 12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);text-align:center}
 .pp-plan.best{background:linear-gradient(135deg,rgba(var(--ac1-rgb),.2),rgba(var(--ac3-rgb),.2));border-color:rgba(var(--ac3-rgb),.65)}
 .pp-badge{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--ac1),var(--ac3));border-radius:9px;padding:1px 9px;font-size:calc(10px * var(--fs,1));font-weight:700;white-space:nowrap}
+.pp-plan.pl-p7{background:linear-gradient(135deg,rgba(40,200,150,.16),rgba(40,200,150,.05));border-color:rgba(40,200,150,.6)}.pp-badge.bd-p7{background:linear-gradient(135deg,#17b890,#2fd6a0);color:#05261c}
+.pp-plan.pl-p30{background:linear-gradient(135deg,rgba(80,140,255,.2),rgba(120,90,255,.12));border-color:rgba(110,150,255,.7)}.pp-badge.bd-p30{background:linear-gradient(135deg,#4f8cff,#7a63ff);color:#fff}
+.pp-plan.pl-pro{background:linear-gradient(135deg,rgba(255,196,60,.22),rgba(255,120,60,.12));border-color:rgba(255,196,60,.8);box-shadow:0 0 22px rgba(255,196,60,.18)}.pp-badge.bd-pro{background:linear-gradient(135deg,#ffcf5c,#ff9a3c);color:#2a1800}
+.pp-trust{text-align:center;margin:14px 0 6px}.pp-trust a{display:inline-block;background:#fff;padding:6px 12px;border-radius:12px;line-height:0}.pp-trust img{max-width:100%;height:auto}
 .pp-pn{font-weight:700;font-size:calc(14px * var(--fs,1))}
 .pp-pp{margin-top:4px}.pp-pp b{font-size:calc(24px * var(--fs,1))}.pp-pp span{font-size:calc(12px * var(--fs,1));opacity:.8}
 .pp-pd{font-size:calc(11px * var(--fs,1));opacity:.75;margin:2px 0 8px}
@@ -302,9 +306,10 @@
     const freeOf = () => ({ ...FB.free, ...(state.free || {}) });
     const refOf = () => ({ days: 14, max: 10, credits: 200, ...(state.referral || {}) }); // fallback = مقادیر پیش‌فرض Worker (CFG.REF_DAYS / REF_MAX)
     // جدول مقایسه‌ی Free | Start | Plus؛ همه‌ی اعداد از backend (plansOf/freeOf) ساخته می‌شن
-    function rows() {
-      const F = state.features || {}, fr = freeOf(), P = plansOf(), L7 = P.p7.limits, L14 = P.p14.limits, L30 = P.p30.limits;
+    function rowsFor(K) {
+      const F = state.features || {}, fr = freeOf(), P = plansOf(), L7 = P.p7.limits, L14 = P.p14.limits, L30 = P[K].limits;
       const na = "—", soon = t("به‌زودی", "Soon");
+      const walP = K === "pro" ? Math.round(Number(P[K].walletToman) / 10) : P[K].walletToman; // Pro در کد به تومان نگه‌داری می‌شود (مثل proCard: ÷۱۰ = اعتبار)
       const msgs = (v) => t(num(v) + " پیام", v + " msgs");
       const chars = (v) => t(num(Math.round(v / 1000)) + " هزار کاراکتر", Math.round(v / 1000) + "K chars");
       const toman = (v) => t(num(v) + " تومان", num(v) + " Toman");
@@ -315,9 +320,9 @@
       if (F.creditMode) {
         const FC = state.freeCosts || { chat: 10, gen: 40, genQ: 60, edit: 60, search: 7 }, C = state.costs || {}, cr = (v) => t(num(v) + " اعتبار", num(v) + " credits"), ap = (v) => v == null ? na : t("≈ " + num(v) + " اعتبار", "≈ " + num(v) + " credits");
         return [
-          [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price), toman(P.p30.price)],
-          [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days), days(P.p30.days)],
-          [t("اعتبار (هزینه‌ی هر کار از اون کم می‌شه)", "Credit (every action spends it)"), t(num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " اعتبار، هر روز شارژ", num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " credits, refilled daily"), cr(P.p7.walletToman), cr(P.p14.walletToman), cr(P.p30.walletToman)],
+          [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price), toman(P[K].price)],
+          [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days), days(P[K].days)],
+          [t("اعتبار (هزینه‌ی هر کار از اون کم می‌شه)", "Credit (every action spends it)"), t(num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " اعتبار، هر روز شارژ", num((fr.credits != null ? fr.credits : Math.round((fr.msg || 0) * 10))) + " credits, refilled daily"), cr(P.p7.walletToman), cr(P.p14.walletToman), cr(walP)],
           [t("هر پیام چت (بسته به طول و سختی پیام)", "Each chat message (by length & difficulty)"), ap(FC.chat), ap(C.chat), ap(C.chat), ap(C.chat)],
           [t("ساخت تصویر", "Image creation"), ap(FC.gen), ap(C.gen), ap(C.gen), ap(C.gen)],
           [t("ساخت تصویر با کیفیت بالا", "High-quality image"), ap(FC.genQ), ap(C.genQ), ap(C.genQ), ap(C.genQ)],
@@ -330,8 +335,8 @@
         ];
       }
       return [
-        [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price), toman(P.p30.price)],
-        [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days), days(P.p30.days)],
+        [t("قیمت", "Price"), t("رایگان", "Free"), toman(P.p7.price), toman(P.p14.price), toman(P[K].price)],
+        [t("مدت اشتراک", "Duration"), na, days(P.p7.days), days(P.p14.days), days(P[K].days)],
         [t("پیام در روز", "Messages / day"), num(fr.msg), num(L7.msg), num(L14.msg), num(L30.msg)],
         [t("ساخت تصویر در روز", "Images / day"), num(fr.gen), num(L7.gen), num(L14.gen), num(L30.gen)],
         [t("ویرایش تصویر در روز", "Edits / day"), num(fr.edit), num(L7.edit), num(L14.edit), num(L30.edit)],
@@ -339,7 +344,7 @@
         [t("پیام پریمیوم در روز (جزو پیام‌های روزانه)", "Premium text msgs / day (part of daily msgs)"), na, pt ? num(L7.pmsg) : soon, pt ? num(L14.pmsg) : soon, pt ? num(L30.pmsg) : soon],
         // یک سهمیه‌ی مشترک برای «ساخت کیفیت بالا» و «ویرایش»، برای کل دوره‌ی اشتراک (روزانه صفر نمی‌شه)
         [t("تصویر پریمیوم در کل دوره، نه روزانه (ساخت «کیفیت بالا» + ویرایش)", "Premium images per whole period, not daily (high-quality create + edit)"), na, pi ? num(L7.premiumImage) : soon, pi ? num(L14.premiumImage) : soon, pi ? num(L30.premiumImage) : soon],
-        [t("اعتبار کیف پول (متن/تصویر پریمیوم، ساخت و ویرایش)", "Wallet credit (premium text/images, create & edit)"), na, toman(P.p7.walletToman), toman(P.p14.walletToman), toman(P.p30.walletToman)],
+        [t("اعتبار کیف پول (متن/تصویر پریمیوم، ساخت و ویرایش)", "Wallet credit (premium text/images, create & edit)"), na, toman(P.p7.walletToman), toman(P.p14.walletToman), toman(walP)],
         [t("حافظه‌ی گفتگو", "Chat context"), msgs(fr.history), msgs(L7.history), msgs(L14.history), msgs(L30.history)],
         [t("حافظه‌ی بلندمدت", "Long-term memory"), chars(fr.note), chars(L7.note), chars(L14.note), chars(L30.note)],
         [t("دسترسی به چت‌های قبلی", "Past-chat recall"), t("فقط ابتدای گفتگو", "Start of chat only"), smart, smart, smart],
@@ -347,6 +352,14 @@
         [t("ساخت تصویر (بدون سهمیه‌ی پریمیوم)", "Image creation (non-premium)"), t("سرویس رایگان", "Free service"), "FLUX", "FLUX", "FLUX"],
         [t("مدل تصویر پریمیوم", "Premium image model"), na, pi ? mImg : soon, pi ? mImg : soon, pi ? mImg : soon],
       ];
+    }
+    function rows() {
+      const A = rowsFor("p30"), B = rowsFor("pro");
+      return A.map((r, i) => {
+        let pr = B[i] ? B[i][4] : "—";
+        if (/مدل پاسخ‌ها|Answer model/.test(String(r[0]))) pr = t("انتخاب آزاد بین ۱۰ مدل قوی", "Choose from 10 strong models");
+        return r.concat([pr]);
+      });
     }
     /* =====================================================================
        نقشه‌راه فروش: تخفیف و کد تخفیف، «اشتراک من»، بازخورد، گالری مقایسه‌ی کیفیت Free و Plus
@@ -1516,12 +1529,13 @@
         <div id="ppPromo"></div>
         <div class="pp-plans" id="ppPlans"></div>
         <div id="ppPackSec"></div>
-        <table><thead><tr><th></th><th>${t("رایگان", "Free")}</th><th class="st">Start</th><th class="pl">Plus</th><th class="mo">Moon</th></tr></thead><tbody id="ppRows"></tbody></table>
+        <table><thead><tr><th></th><th>${t("رایگان", "Free")}</th><th class="st">Start</th><th class="pl">Plus</th><th class="mo">Moon</th><th class="pr">Pro</th></tr></thead><tbody id="ppRows"></tbody></table>
         <div id="ppCompare"></div>
         <div id="ppExtra"></div>
         <div id="ppAcct"></div>
         <div class="pp-note">${(state.features || {}).creditMode ? t("هر پیام، ساخت و ویرایش تصویر، مشورت و جست‌وجوی وب از اعتبار اشتراکت کم می‌کنن و هزینه‌ی هر کار به طول و سختی درخواستت بستگی داره (پیام کوتاه و ساده ارزون‌تره). وقتی اعتبار تموم بشه باید اشتراک رو تمدید کنی و اعتبار مصرف‌نشده با تمدید منتقل می‌شه. اعدادِ «≈» تخمینی‌ان.", "Every message, image create/edit, counsel and web search spends your plan credit, and the cost depends on the length and difficulty of your request (short, simple messages are cheaper). When credit runs out you need to renew, and unused credit carries over on renewal. Numbers marked ≈ are estimates.") : t("سهمیه‌های روزانه (پیام، ساخت/ویرایش تصویر، جست‌وجو، پیام پریمیوم) هر روز ساعت ۰۰:۰۰ به‌وقت جهانی (UTC؛ ۰۳:۳۰ تهران) صفر می‌شن. تصویر پریمیوم روزانه نیست و برای کل دوره‌ی اشتراکه. جست‌وجوی وب فقط سهمیه‌ی روزانه داره و از اعتبار کیف پول کم نمی‌کنه؛ اعتبار کیف پول فقط برای متن پریمیوم، تصویر پریمیوم و ساخت/ویرایش تصویره. با پایان اشتراک، اعتبار باقی‌مانده دیگه قابل‌استفاده نیست؛ اگه قبل از پایان تمدید کنی اعتبار جمع می‌شه.", "Daily limits (messages, image create/edit, web search, premium text) reset every day at 00:00 UTC (03:30 Tehran). Premium images are not daily; they last the whole plan period. Web search only uses its daily quota and never spends wallet credit; wallet credit is only for premium text, premium images and image create/edit. When a plan ends, leftover wallet credit can no longer be used; if you renew before it ends, credit accumulates.")}</div>
         <div class="pp-note" id="ppPayNote"></div>
+        <div class="pp-trust" id="ppTrust"><a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8684040&Code=s4cBBU3XqqtohhSr21z9ylQJMTJQtzsj'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8684040&Code=s4cBBU3XqqtohhSr21z9ylQJMTJQtzsj' alt='' style='cursor:pointer' code='s4cBBU3XqqtohhSr21z9ylQJMTJQtzsj'></a></div>
         <div class="pp-note pp-legal"><a href="https://suvreno.ir/pricing.html" target="_blank" rel="noopener">${t("تعرفه‌ها", "Pricing")}</a> · <a href="https://suvreno.ir/terms.html" target="_blank" rel="noopener">${t("قوانین و مقررات", "Terms")}</a> · <a href="https://suvreno.ir/privacy.html" target="_blank" rel="noopener">${t("حریم خصوصی", "Privacy")}</a> · <a href="https://suvreno.ir/refund.html" target="_blank" rel="noopener">${t("بازگشت وجه", "Refunds")}</a> · <a href="https://suvreno.ir/contact.html" target="_blank" rel="noopener">${t("تماس با ما", "Contact")}</a></div>
       </div>`;
       document.body.appendChild(page);
@@ -1540,7 +1554,7 @@
       page.querySelector("#ppPackSec").addEventListener("click", onBuy);
     }
     /* ---------- Suvreno Pro ---------- */
-    const proOn = () => !!(state.pro && state.pro.sale && !isIap());
+    const proOn = () => !!(state.pro && state.pro.sale);
     const proPick = () => !!(isPlus() && state.planKey === "pro" && state.pro && Array.isArray(state.pro.models) && state.pro.models.length);
     function proCard() {
       if (!proOn()) return "";
@@ -1549,15 +1563,16 @@
       const feats = [
         t(num(ms.length) + " مدل قوی در یک جا و سوئیچ آزاد بینشون", num(ms.length) + " top models in one place, switch freely"),
         t(num(credits) + " اعتبار برای یک ماه (هزینه‌ی هر پیام بسته به مدل از اون کم می‌شه)", num(credits) + " credits for a month (each message spends by model)"),
-        t("بدون فیلترشکن، پرداخت تومانی و بدون کارت خارجی", "No VPN, pay in Toman, no foreign card"),
+        t("پرداخت تومانی و بدون کارت خارجی", "Pay in Toman, no foreign card needed"),
         t("تحلیل فایل‌ها و متن‌های خیلی بلند با مدل دلخواهت", "Analyze long files and texts with the model you pick"),
         t("خواندن عکس، جست‌وجوی وب، ساخت و ویرایش تصویر", "Image reading, web search, image creation and editing"),
         t("تصویر پریمیوم: " + num(P.limits.premiumImage) + " در کل دوره", "Premium images: " + P.limits.premiumImage + " per period"),
         t("حافظه‌ی گفتگو: " + num(P.limits.history) + " پیام · حافظه‌ی بلندمدت: " + num(Math.round((P.limits.note || 0) / 1000)) + " هزار کاراکتر", "Chat context: " + P.limits.history + " messages · long-term memory: " + Math.round((P.limits.note || 0) / 1000) + "K chars"),
         t("اعتبار مصرف‌نشده با تمدید منتقل می‌شه · بازگشت وجه ندارد", "Unused credit carries over on renewal · non-refundable"),
       ];
-      return `<div class="pp-plan best"><span class="pp-badge">${t("همه‌ی مدل‌ها", "All models")}</span>
+      return `<div class="pp-plan pl-pro"><span class="pp-badge bd-pro">${t("قوی‌ترین انتخاب", "The strongest choice")}</span>
         <div class="pp-pn">${esc(P.name)}</div>
+        <p class="pp-lead">${t("قوی‌ترین هوش سوورنو، برای کارهایی که واقعاً مهم‌اند. بین ۱۰ مدل قدرتمند یکی را انتخاب کن و کارهای سنگین‌تر را با دقت بیشتری انجام بده؛ برای نوشتن، تحلیل، برنامه‌نویسی و ساخت سایت.", "The strongest Suvreno intelligence, for the work that really matters. Pick one of 10 powerful models and handle heavier tasks with more precision: writing, analysis, coding and building websites.")}</p>
         <div class="pp-pp"><b>${num(P.price)}</b> <span>${t("تومان", "Toman")}</span></div>
         <div class="pp-pd">${t(num(P.days) + " روزه · حدود " + num(perDay(P)) + " تومان در روز", P.days + " days · ≈ " + num(perDay(P)) + " Toman/day")}</div>
         <div class="pp-pt">${names}</div>
@@ -1607,7 +1622,7 @@
           ? t("یک ماه کامل با سقف‌ها، اعتبار و تصویرهای پریمیوم بیشتر از Plus؛ برای کسی که نمی‌خواد هر دو هفته تمدید کنه.", "A full month with higher limits, more credit and more premium images than Plus, so you don't renew every two weeks.")
           : t("سقف‌های بالاتر، حافظه‌ی بیشتر و تصویرهای پریمیوم بیشتر برای استفاده‌ی جدی‌تر.", "Higher limits, more memory and more premium images for heavier use.");
       const cheaper = best && perDay(plansOf().p14) < perDay(plansOf().p7);
-      return `<div class="pp-plan${best ? " best" : ""}">${cheaper ? `<span class="pp-badge">${t("ارزان‌تر در هر روز", "Cheaper per day")}</span>` : key === "p30" ? `<span class="pp-badge">${t("ماهانه", "Monthly")}</span>` : ""}
+      return `<div class="pp-plan pl-${key}${best ? " best" : ""}">${(() => { const b = key === "p7" ? ["شروع ارزان", "Cheap start"] : key === "p30" ? ["یک ماه بی‌دغدغه", "A worry-free month"] : (cheaper ? ["ارزان‌تر در هر روز", "Cheaper per day"] : ["پیشنهاد ما", "Our pick"]); return `<span class="pp-badge bd-${key}">${t(b[0], b[1])}</span>`; })()}
         <div class="pp-pn">${esc(P.name)}</div>
         ${(() => { const pm = promoFor(key); return pm ? `<div class="pp-pp"><span class="pp-old">${num(pm.base)}</span><b>${num(pm.price)}</b> <span>${t("تومان", "Toman")}</span></div><div class="pp-off">${esc(pm.label)} · ${t(num(pm.percent) + "٪ تخفیف", pm.percent + "% off")}</div>` : `<div class="pp-pp"><b>${num(P.price)}</b> <span>${t("تومان", "Toman")}</span></div>`; })()}
         <div class="pp-pd">${t(num(P.days) + " روزه · حدود " + num(perDay(P)) + " تومان در روز", P.days + " days · ≈ " + num(perDay(P)) + " Toman/day")}</div>
@@ -1647,7 +1662,7 @@ function packCard(K) {
       fillPacks();
       page.querySelector("#ppPayNote").innerHTML = payNote();
       renderOrderBanner();
-      page.querySelector("#ppRows").innerHTML = rows().map((r) => `<tr><td>${r[0]}</td><td class="fr">${r[1]}</td><td class="st">${r[2]}</td><td class="pl">${r[3]}</td><td class="mo">${r[4]}</td></tr>`).join("");
+      page.querySelector("#ppRows").innerHTML = rows().map((r) => `<tr><td>${r[0]}</td><td class="fr">${r[1]}</td><td class="st">${r[2]}</td><td class="pl">${r[3]}</td><td class="mo">${r[4]}</td><td class="pr">${r[5]}</td></tr>`).join("");
       const s = page.querySelector("#ppStatus");
       if (isPlus()) {
         const d = Math.max(1, Math.ceil((state.expiresAt - Date.now()) / 864e5));
@@ -1741,9 +1756,9 @@ function packCard(K) {
     const iapName = () => iapStore() === "bazaar" ? t("بازار", "Bazaar") : t("مایکت", "Myket");
     const iapBuy = (sku, payload) => { const n = window.SuvrenoNative, st = iapStore(); return st === "bazaar" ? n.bazaarPurchase(sku, payload) : n.myketPurchase(sku, payload); };
     const iapConsume = (tok) => { try { const n = window.SuvrenoNative, st = iapStore(); if (st === "bazaar") n.bazaarConsume && n.bazaarConsume(tok); else n.myketConsume && n.myketConsume(tok); } catch {} };
-    const MYKET_SKU_BASE = { p7: "suvreno_start", p14: "suvreno_plus", p30: "suvreno_plus_moon" }; // p30: باید با MYKET_SKU_P30 در Worker و شناسه‌ی محصول پنل مایکت یکی باشه
+    const MYKET_SKU_BASE = { p7: "suvreno_start", p14: "suvreno_plus", p30: "suvreno_plus_moon", pro: "suvreno_pro" }; // pro/p30: باید با MYKET_SKU_P30 در Worker و شناسه‌ی محصول پنل مایکت یکی باشه
     /* بازار: محصول «suvreno_start» در پنل بازار به‌اشتباه «اشتراک مدت‌دار» ساخته شده و قابل حذف نیست؛ پس برای Start در بازار شناسه‌ی «یک‌بار خرید»ِ جدید استفاده می‌شود */
-    const iapSkus = () => (iapStore() === "bazaar" ? { p7: "suvreno_start_7d", p14: "suvreno_plus", p30: "suvreno_plus_moon" } : MYKET_SKU_BASE);
+    const iapSkus = () => (iapStore() === "bazaar" ? { p7: "suvreno_start_7d", p14: "suvreno_plus", p30: "suvreno_plus_moon", pro: "suvreno_pro" } : MYKET_SKU_BASE);
     const MYKET_PACK_SKU = { c5: "suvreno_credit_c5", c10: "suvreno_credit_c10", c20: "suvreno_credit_c20" }; // باید با شناسه‌ی محصولات پنل مایکت و Secretهای MYKET_SKU_C5/C10/C20 یکی باشه
     const faToEn = (s) => String(s || "").replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
     const fmtCard = (n) => String(n || "").replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ").trim();
@@ -1906,7 +1921,7 @@ function packCard(K) {
        پلن فقط وقتی فعال می‌شه که Worker از سرور مایکت تأیید بگیره؛ توکنِ تأییدنشده در حافظه می‌مونه و دوباره تلاش می‌شه. */
     const MYKET_PENDING = "SUV_MYKET_PENDING";
     const myketPackOf = (sku) => { for (const k in MYKET_PACK_SKU) if (MYKET_PACK_SKU[k] === sku) return k; return ""; };
-    const myketPlanOf = (sku) => { const m = iapSkus(); return sku === m.p7 ? "p7" : sku === m.p14 ? "p14" : sku === m.p30 ? "p30" : ""; };
+    const myketPlanOf = (sku) => { const m = iapSkus(); return sku === m.p7 ? "p7" : sku === m.p14 ? "p14" : sku === m.p30 ? "p30" : sku === m.pro ? "pro" : ""; };
     const getPending = () => { try { const v = JSON.parse(localStorage.getItem(MYKET_PENDING) || "null"); return v && v.sku && v.token ? v : null; } catch { return null; } };
     const setPending = (v) => { try { v ? localStorage.setItem(MYKET_PENDING, JSON.stringify(v)) : localStorage.removeItem(MYKET_PENDING); } catch {} };
     let myketVerifying = false, myketTimer = 0;
@@ -1967,6 +1982,9 @@ function packCard(K) {
       myketTimer = setTimeout(() => { if (paying) myketDone(); }, 240000);
     }
     setTimeout(() => { try { retryMyketPending(); } catch {} }, 5000);
+    /* اگر تأییدِ خرید (به‌خاطر قطعی اینترنت/سرور) انجام نشد، تا وقتی خرید در انتظار هست هر یک دقیقه و هر بار که به اپ برمی‌گردی دوباره تلاش می‌شه */
+    setInterval(() => { try { if (getPending() && !document.hidden) retryMyketPending(); } catch {} }, 60000);
+    document.addEventListener("visibilitychange", () => { try { if (!document.hidden && getPending()) setTimeout(retryMyketPending, 1500); } catch {} });
     window.SuvrenoPlus = { open: openPage, upsell: () => { try { upsell(); } catch {} }, promo: () => { try { promoBar(true); } catch {} } };
 
     /* ---------- پیشنهاد خرید وقتی کاربر رایگان به سقف می‌خوره ---------- */
@@ -2250,7 +2268,7 @@ function packCard(K) {
           h += '<button type="button" class="lv-row' + (it.id === lvSel ? " sel" : "") + (m.dim ? " dim" : "") + '" data-id="' + it.id + '"><span class="lv-t"><b>' + lvName(it.id) + "</b><small>" + lvDesc(it.id) + "</small></span>" + (m.txt ? '<span class="lv-m">' + m.txt + "</span>" : "") + "</button>";
         }
         h += '<div class="lv-f">' + t("مدل‌های بالاتر قبل از جواب فکر می‌کنند و کندترند. هزینهٔ واقعیِ هر پیام بعد از جواب از اعتبارت کم می‌شود؛ Max فقط تا نیمهٔ اعتبار پلنت خرج می‌کند و بقیه برای پیام‌های عادی می‌ماند. اگر اعتبار یا سقف کافی نباشد، جواب با " + lvName("nova") + " داده می‌شود.", "Higher models think before answering and are slower. The real cost of each message is deducted after the reply; Max only spends up to about half of your plan credit and keeps the rest for regular messages. If credit or the limit isn't enough, " + lvName("nova") + " answers instead.") + '</div><button type="button" class="lv-x" data-id="x">' + t("بستن", "Close") + "</button>";
-        if (proOn()) h = h.replace('<button type="button" class="lv-x"', '<button type="button" class="lv-row" data-id="pro"><span class="lv-t"><b>🚀 Suvreno Pro</b><small>' + t("Claude، GPT و Gemini، همه در یک جا · بدون فیلترشکن", "Claude, GPT and Gemini in one place · no VPN") + '</small></span><span class="lv-m">' + t("مشاهده", "View") + '</span></button><button type="button" class="lv-x"');
+        if (proOn()) h = h.replace('<button type="button" class="lv-x"', '<button type="button" class="lv-row" data-id="pro"><span class="lv-t"><b>🚀 Suvreno Pro</b><small>' + t("Claude، GPT و Gemini، همه در یک جا · ۱۰ مدل قوی", "Claude, GPT and Gemini in one place · 10 strong models") + '</small></span><span class="lv-m">' + t("مشاهده", "View") + '</span></button><button type="button" class="lv-x"');
         s.innerHTML = h; document.body.appendChild(s);
         s.addEventListener("click", (e) => {
           const bt = e.target && e.target.closest ? e.target.closest("[data-id]") : null; if (!bt) return;

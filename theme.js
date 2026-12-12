@@ -54,6 +54,7 @@
         const tok = (localStorage.getItem("SUVRENO_SESSION") || "").slice(-12);
         if (!st || st.tokTag !== tok) return "free";
         if (!st.plus || !(Number(st.expiresAt) > Date.now())) return "free";
+        if (st.planKey === "pk") return "free"; // اعتبار جداگانه: فقط بازی‌های رایگان
         return st.planKey === "p7" ? "start" : "plus";
       } catch { return "free"; }
     }
@@ -111,8 +112,8 @@
         if (bn) {
           const tr = userTier();
           if (!loggedIn()) bn.innerHTML = '<span>' + esc(t("برای بازی کردن اول وارد Suvreno شو.", "Log in to Suvreno to play.")) + '</span><button type="button" data-gate="login">' + esc(t("ورود / ثبت‌نام", "Log in / Sign up")) + '</button>';
-          else if (tr === "free") bn.innerHTML = '<span>' + esc(t("۱ بازی ویژه‌ی Start و ۲ بازی خفنِ Plus هم منتظرتن ✨", "1 Start-only and 2 Plus-only games await ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("دیدن اشتراک‌ها", "See plans")) + '</button>';
-          else if (tr === "start") bn.innerHTML = '<span>' + esc(t("با Plus دو بازی خفنِ دیگه هم باز می‌شه ✨", "Plus unlocks two more epic games ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("ارتقا به Plus", "Upgrade to Plus")) + '</button>';
+          else if (tr === "free") bn.innerHTML = '<span>' + esc(t("۳ بازی ویژه‌ی Start و ۴ بازی خفنِ Plus هم منتظرتن ✨", "3 Start-only and 4 Plus-only games await ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("دیدن اشتراک‌ها", "See plans")) + '</button>';
+          else if (tr === "start") bn.innerHTML = '<span>' + esc(t("با Plus ۴ بازی خفنِ دیگه هم باز می‌شه ✨", "Plus unlocks 4 more epic games ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("ارتقا به Plus", "Upgrade to Plus")) + '</button>';
           else bn.innerHTML = '<span>' + esc(t("همه‌ی بازی‌ها برات بازه — لذت ببر! 🎉", "Every game is unlocked — enjoy! 🎉")) + '</span>';
           bn.style.display = "flex";
         }

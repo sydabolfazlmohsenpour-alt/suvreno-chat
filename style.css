@@ -4295,3 +4295,5 @@ html[dir="ltr"] .sidebar:not(.open){ box-shadow:none; }
   backdrop-filter:none;
 }
 .am-stream-content{ overflow-anchor:none; }
+
+.pp-lead{margin:8px 0 10px;font-size:calc(13px * var(--fs,1));line-height:1.8;opacity:.92}

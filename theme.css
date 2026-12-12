@@ -718,3 +718,5 @@ html[data-color="forest"]{
   .am-image-work-bubble .am-logo-anim{ width:92px !important;height:92px !important; }
 }
 @media (prefers-reduced-motion:reduce){ .am-image-work-bubble::before{ animation:none; } }
+
+.pp-lead{margin:8px 0 10px;font-size:calc(13px * var(--fs,1));line-height:1.8;opacity:.92}
