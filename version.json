@@ -1,10 +1,10 @@
 {
-  "versionName": "2.5.0",
-  "versionCode": 1005,
+  "versionName": "2.5.1",
+  "versionCode": 1006,
   "storeCodes": {
-    "site": 1005,
-    "bazaar": 1005,
-    "myket": 1005
+    "site": 1006,
+    "bazaar": 1006,
+    "myket": 1006
   },
   "notes": [
     "از این نسخه سوورنو بدون فیلترشکن هم باز می‌شود: فایل‌های سایت داخل خودِ اپ آمده‌اند",
