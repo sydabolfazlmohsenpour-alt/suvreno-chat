@@ -71,7 +71,7 @@
           if (!g || !g.id || typeof g.mount !== "function") return false;
           const i = this.games.findIndex((x) => x.id === g.id);
           if (i >= 0) this.games[i] = g; else this.games.push(g);
-          this.games.sort((a, b) => (RANK[a.tier || "free"] || 0) - (RANK[b.tier || "free"] || 0));
+          this.games.sort((a, b) => ((RANK[a.tier || "free"] || 0) - (RANK[b.tier || "free"] || 0)) || ((a.order || 50) - (b.order || 50)));
           this.renderGrid();
           refreshArcadeBadges();
           return true;
@@ -112,8 +112,8 @@
         if (bn) {
           const tr = userTier();
           if (!loggedIn()) bn.innerHTML = '<span>' + esc(t("برای بازی کردن اول وارد Suvreno شو.", "Log in to Suvreno to play.")) + '</span><button type="button" data-gate="login">' + esc(t("ورود / ثبت‌نام", "Log in / Sign up")) + '</button>';
-          else if (tr === "free") bn.innerHTML = '<span>' + esc(t("۳ بازی ویژه‌ی Start و ۴ بازی خفنِ Plus هم منتظرتن ✨", "3 Start-only and 4 Plus-only games await ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("دیدن اشتراک‌ها", "See plans")) + '</button>';
-          else if (tr === "start") bn.innerHTML = '<span>' + esc(t("با Plus ۴ بازی خفنِ دیگه هم باز می‌شه ✨", "Plus unlocks 4 more epic games ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("ارتقا به Plus", "Upgrade to Plus")) + '</button>';
+          else if (tr === "free") bn.innerHTML = '<span>' + esc(t(fd(this.games.filter((g) => g.tier === "start").length) + " بازی ویژه‌ی Start و " + fd(this.games.filter((g) => g.tier === "plus").length) + " بازی خفنِ Plus هم منتظرتن ✨", this.games.filter((g) => g.tier === "start").length + " Start-only and " + this.games.filter((g) => g.tier === "plus").length + " Plus-only games await ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("دیدن اشتراک‌ها", "See plans")) + '</button>';
+          else if (tr === "start") bn.innerHTML = '<span>' + esc(t("با Plus " + fd(this.games.filter((g) => g.tier === "plus").length) + " بازی خفنِ دیگه هم باز می‌شه ✨", "Plus unlocks " + this.games.filter((g) => g.tier === "plus").length + " more epic games ✨")) + '</span><button type="button" data-gate="plans">' + esc(t("ارتقا به Plus", "Upgrade to Plus")) + '</button>';
           else bn.innerHTML = '<span>' + esc(t("همه‌ی بازی‌ها برات بازه — لذت ببر! 🎉", "Every game is unlocked — enjoy! 🎉")) + '</span>';
           bn.style.display = "flex";
         }
@@ -218,7 +218,7 @@
           '<button type="button" class="sv-tool indigo" data-act="web"><span class="sv-tool-ic">📸</span><b>' + esc(t("عکس از اینترنت", "Photo from the web")) + '</b><span class="sv-s">' + esc(t("عکس واقعی پیدا می‌کنم و با منبع می‌فرستم", "I find real photos and send them with sources")) + '</span></button>' +
           '<button type="button" class="sv-tool coral" data-act="gallery"><span class="sv-tool-ic">🖼️</span><b>' + esc(t("گالری", "Gallery")) + '</b><span class="sv-s">' + esc(t("تصویرهای ساخته‌شده‌ی تو", "Your created images")) + '</span></button>' +
         '</div>' +
-        '<button type="button" class="sv-arcade-card" data-act="arcade"><span class="sv-arc-ic">🎮</span><span class="sv-arc-t"><b>' + esc(t("بازی‌خونه‌ی Suvreno", "Suvreno Arcade")) + '</b><span>' + esc(t("۱۰ بازی مخصوص Suvreno؛ هر وقت دلت خواست بازی کن", "10 games made just for Suvreno — play anytime")) + '</span></span><span class="sv-badge" id="svArcBadge">' + esc(arcade.games.length ? t("بازی کن", "Play") : t("به‌زودی", "Soon")) + '</span></button>' +
+        '<button type="button" class="sv-arcade-card" data-act="arcade"><span class="sv-arc-ic">🎮</span><span class="sv-arc-t"><b>' + esc(t("بازی‌خونه‌ی Suvreno", "Suvreno Arcade")) + '</b><span>' + esc(t("بازی‌های سه‌بعدی و هیجان‌انگیزِ مخصوص Suvreno؛ هر وقت دلت خواست بازی کن", "Exciting 3D games made just for Suvreno — play anytime")) + '</span></span><span class="sv-badge" id="svArcBadge">' + esc(arcade.games.length ? t("بازی کن", "Play") : t("به‌زودی", "Soon")) + '</span></button>' +
         '<div class="sv-chips">' + chips.map((c) => '<button type="button" class="sv-chip" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join("") + '</div>'
       );
     }

@@ -1,7 +1,7 @@
 "use strict";
 /* =====================================================================
    Suvreno — بازی‌خونه (games.js)
-   ✦ فایل جدا؛ بعد از theme.js لود می‌شود و ۱۴ بازی را با window.SuvArcade.register ثبت می‌کند.
+   ✦ فایل جدا؛ بعد از theme.js لود می‌شود و ۹ بازی را با window.SuvArcade.register ثبت می‌کند.
    ✦ سطح دسترسی هر بازی با tier مشخص می‌شود:  "free" (۷ بازی) | "start" (+۳ بازی) | "plus" (+۴ بازی)
    ✦ بازی‌های جدیدِ سه‌بعدی‌نما (پرسپکتیوِ عمق): تونل الماس و دوی مکعبی (Start) + نبرد ستاره‌ای و نبرد با تایتان (Plus)
    ✦ هر خطایی اینجا رخ بده فقط بازی‌خونه تأثیر می‌بیند؛ چت و بقیه‌ی اپ دست‌نخورده می‌مانند.
@@ -62,10 +62,16 @@
       }
       ctx.closePath();
     }
+    /* پس‌زمینه: گرادیان یک بار ساخته و نگه داشته می‌شود + محو شدن لبه‌ها (وینیت) برای حس سینمایی */
+    const _bgc = new WeakMap();
     function bg(ctx, W, H, c1, c2) {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, c1 || "#0b1428"); g.addColorStop(1, c2 || "#060a14");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      c1 = c1 || "#0b1428"; c2 = c2 || "#060a14";
+      let e = _bgc.get(ctx);
+      if (!e || e.H !== H || e.W !== W || e.c1 !== c1 || e.c2 !== c2) {
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2);
+        e = { W, H, c1, c2, g }; _bgc.set(ctx, e);
+      }
+      ctx.fillStyle = e.g; ctx.fillRect(0, 0, W, H);
     }
     function text(ctx, s, x, y, size, color, align, weight) {
       ctx.font = (weight || "800") + " " + size + "px Vazirmatn, system-ui, sans-serif";
@@ -73,19 +79,29 @@
       ctx.fillText(s, x, y);
     }
     /* «سووی» — شخصیت مخصوص Suvreno */
+    const _sv = {};
+    function suviSprite(r, glow) {
+      const q = Math.max(4, Math.round(r)), key = q + (glow ? "g" : "n");
+      let c = _sv[key];
+      if (c) return c;
+      const sc = 2, R2 = q * (glow ? 2.1 : 1.15), sz = Math.ceil(R2 * 2 * sc);
+      c = document.createElement("canvas"); c.width = c.height = sz;
+      const x = c.getContext("2d"); x.scale(sc, sc); x.translate(R2, R2);
+      if (glow) { const g = x.createRadialGradient(0, 0, q * 0.3, 0, 0, q * 2); g.addColorStop(0, "rgba(" + C.t + ",.32)"); g.addColorStop(1, "rgba(" + C.t + ",0)"); x.fillStyle = g; x.beginPath(); x.arc(0, 0, q * 2, 0, Math.PI * 2); x.fill(); }
+      /* سایه‌ی زیر بدن و نور بازتابی برای حجم‌دهی */
+      const b = x.createRadialGradient(-q * 0.35, -q * 0.4, q * 0.1, 0, 0, q * 1.05);
+      b.addColorStop(0, C.turqL); b.addColorStop(0.55, C.turq); b.addColorStop(1, C.turqD);
+      x.fillStyle = b; x.beginPath(); x.arc(0, 0, q, 0, Math.PI * 2); x.fill();
+      const rim = x.createRadialGradient(0, q * 0.25, q * 0.6, 0, 0, q); rim.addColorStop(0, "rgba(0,0,0,0)"); rim.addColorStop(1, "rgba(0,20,30,.35)"); x.fillStyle = rim; x.beginPath(); x.arc(0, 0, q, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(-q * 0.3, -q * 0.5, q * 0.28, q * 0.14, -0.6, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = C.gold; x.lineWidth = q * 0.17; x.lineCap = "round"; x.beginPath(); x.arc(0, 0, q * 0.86, Math.PI * 0.12, Math.PI * 0.72); x.stroke();
+      c._h = R2; return (_sv[key] = c);
+    }
     function suvi(ctx, x, y, r, o) {
       o = o || {};
       ctx.save(); ctx.translate(x, y);
-      if (o.glow !== false) {
-        const g = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2);
-        g.addColorStop(0, "rgba(" + C.t + ",.32)"); g.addColorStop(1, "rgba(" + C.t + ",0)");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 2, 0, Math.PI * 2); ctx.fill();
-      }
-      const b = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
-      b.addColorStop(0, C.turqL); b.addColorStop(0.55, C.turq); b.addColorStop(1, C.turqD);
-      ctx.fillStyle = b; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = C.gold; ctx.lineWidth = r * 0.17; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.arc(0, 0, r * 0.86, Math.PI * 0.12, Math.PI * 0.72); ctx.stroke();
+      const sp = suviSprite(r, o.glow !== false), k = r / Math.max(4, Math.round(r)), h = sp._h * k;
+      ctx.drawImage(sp, -h, -h, h * 2, h * 2);
       const tt = o.t || 0, blink = (tt % 3.4) < 0.11 ? 0.12 : 1;
       const lx = (o.lx || 0) * r * 0.1, ly = (o.ly || 0) * r * 0.1;
       for (const s of [-1, 1]) {
@@ -150,11 +166,12 @@
       const S = shell(stage, api, def);
       const cv = el("canvas", "svg-cv");
       S.body.appendChild(cv);
-      const ctx = cv.getContext("2d");
+      { const vg = el("div", ""); vg.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(0,0,8,.4))"; S.body.appendChild(vg); }
+      const ctx = cv.getContext("2d", { alpha: false }) || cv.getContext("2d");
       const G = { ctx, W: 0, H: 0, dpr: 1, S, t: 0 };
       let hooks = null, raf = 0, last = 0, alive = true, broken = false;
       /* عملکرد: اندازه فقط وقتی دوباره خوانده می‌شود که واقعاً عوض شده باشد */
-      let dirty = true, rectC = null, ro = null, slow = 0, shadowsOn = true;
+      let dirty = true, rectC = null, ro = null, slow = 0, shadowsOn = !((navigator.hardwareConcurrency || 8) <= 4 && (window.devicePixelRatio || 1) >= 2.4);
       const markDirty = () => { dirty = true; rectC = null; };
       try { if (typeof ResizeObserver === "function") { ro = new ResizeObserver(markDirty); ro.observe(S.body); } } catch {}
       window.addEventListener("resize", markDirty);
@@ -164,11 +181,13 @@
         const sd = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ctx), "shadowBlur");
         if (sd && sd.get && sd.set) Object.defineProperty(ctx, "shadowBlur", { configurable: true, get() { return sd.get.call(ctx); }, set(v) { sd.set.call(ctx, shadowsOn ? v : 0); } });
       } catch {}
+      let qual = 1;
+      const dprNow = () => Math.max(0.7, Math.min(window.devicePixelRatio || 1, 1.6) * qual);
       function fit() {
-        if (!dirty && G.W > 1 && (Math.min(window.devicePixelRatio || 1, 2) === G.dpr)) return true;
+        if (!dirty && G.W > 1 && dprNow() === G.dpr) return true;
         const r = S.body.getBoundingClientRect();
         const w = Math.floor(r.width), h = Math.floor(r.height);
-        const d = Math.min(window.devicePixelRatio || 1, 2);
+        const d = dprNow();
         if (w < 2 || h < 2) return false;
         dirty = false;
         if (w === G.W && h === G.H && d === G.dpr) return true;
@@ -197,7 +216,7 @@
         if (!fit()) return;
         let dt = last ? (ts - last) / 1000 : 0.016; last = ts;
         if (!(dt > 0)) dt = 0.016;
-        if (shadowsOn && S.state === "playing") { if (dt > 0.034) { if (++slow > 40) shadowsOn = false; } else if (slow > 0) slow--; }
+        if (S.state === "playing") { if (dt > 0.034) { if (++slow > 18) { if (shadowsOn) shadowsOn = false; else if (qual > 0.72) { qual = Math.max(0.72, qual - 0.14); dirty = true; } slow = 0; } } else if (slow > 0) slow--; }
         if (dt > 0.05) dt = 0.05;
         if (document.hidden || broken) return;
         G.t += dt;
@@ -260,6 +279,8 @@
       });
     }
     const reg = (g) => { try { A.register(g); } catch (e) { console.warn("register failed", g && g.id, e); } };
+    /* ابزارهای مشترک برای games3d.js (بازی‌های واقعاً سه‌بعدی با WebGL) */
+    try { window.__SuvG = { shell, el, t, toFa, getBest, setBest, vib, clamp, rnd, ri, C, syncTheme, isEn, reg }; } catch {}
 
     /* =====================================================================
        ۱) سبد ستاره‌ها (رایگان) — ستاره‌ها را بگیر؛ نذار به زمین برسن
@@ -690,78 +711,6 @@
       };
     }));
 
-    /* =====================================================================
-       ۷) طوفان شهاب (رایگان) — از شهاب‌ها فرار کن، جرقه‌ها رو جمع کن
-       ===================================================================== */
-    reg(defineCanvas({
-      id: "dodge", tier: "free", emoji: "☄️", title: "طوفان شهاب", titleEn: "Meteor Storm",
-      desc: "از شهاب‌ها فرار کن", descEn: "Dodge the meteors",
-      how: "سووی رو با انگشتت حرکت بده و از شهاب‌ها فرار کن. ✨ جرقه‌های طلایی امتیاز می‌دن و 🛡️ سپر یک برخورد رو جذب می‌کنه.",
-      howEn: "Drag Suvi around and dodge the meteors. ✨ Golden sparks give points and 🛡️ shields absorb one hit."
-    }, (G) => {
-      let px, py, tx, ty, rocks, orbs, time, spawn, shield, hurt;
-      function reset() { px = tx = G.W / 2; py = ty = G.H * 0.78; rocks = []; orbs = []; time = 0; spawn = 0.5; shield = false; hurt = 0; G.S._coins = 0; }
-      const bound = () => { tx = clamp(tx, 24, G.W - 24); ty = clamp(ty, G.H * 0.3, G.H - 40); };
-      reset();
-      return {
-        reset,
-        update(dt) {
-          time += dt; hurt = Math.max(0, hurt - dt);
-          bound();
-          px += (tx - px) * Math.min(1, dt * 13); py += (ty - py) * Math.min(1, dt * 13);
-          spawn -= dt;
-          if (spawn <= 0) {
-            spawn = Math.max(0.16, 0.62 - time * 0.011);
-            const r = rnd(11, 30 + Math.min(14, time * 0.3));
-            rocks.push({ x: rnd(0, G.W), y: -40, r, vx: rnd(-60, 60), vy: rnd(190, 330) + time * 5, rot: rnd(0, 6), vr: rnd(-3, 3), sh: Array.from({ length: 8 }, () => rnd(0.78, 1.15)) });
-            if (Math.random() < 0.28) orbs.push({ x: rnd(30, G.W - 30), y: -20, vy: rnd(120, 190), type: Math.random() < 0.15 ? "shield" : "spark" });
-          }
-          const score = Math.floor(time * 10);
-          let coins = G.S._coins || 0;
-          for (const r of rocks) {
-            r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt;
-            if (!r.dead && Math.hypot(r.x - px, r.y - py) < r.r * 0.82 + 15) {
-              if (shield) { shield = false; r.dead = true; hurt = 0.3; vib(20); }
-              else return G.S.over(G.S.score);
-            }
-          }
-          for (const o of orbs) {
-            o.y += o.vy * dt;
-            if (!o.dead && Math.hypot(o.x - px, o.y - py) < 30) { o.dead = true; if (o.type === "spark") coins += 1; else shield = true; }
-          }
-          G.S._coins = coins;
-          G.S.setScore(score + coins * 5);
-          rocks = rocks.filter((r) => !r.dead && r.y < G.H + 60 && r.x > -80 && r.x < G.W + 80);
-          orbs = orbs.filter((o) => !o.dead && o.y < G.H + 30);
-        },
-        draw(c, W, H) {
-          bg(c, W, H, "#0a1022", "#05080f");
-          for (let i = 0; i < 40; i++) { c.fillStyle = "rgba(255,255,255," + (0.15 + (i % 5) * 0.08) + ")"; c.fillRect((i * 73) % W, ((i * 41) + G.t * (30 + (i % 4) * 25)) % H, 2, 2 + (i % 3)); }
-          for (const r of rocks) {
-            c.save(); c.translate(r.x, r.y); c.rotate(r.rot);
-            c.fillStyle = "#3b2f4a"; c.strokeStyle = C.coral; c.lineWidth = 2; c.shadowColor = C.coral; c.shadowBlur = 12;
-            c.beginPath(); r.sh.forEach((k, i) => { const a = (i / r.sh.length) * Math.PI * 2; const x = Math.cos(a) * r.r * k, y = Math.sin(a) * r.r * k; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); c.stroke();
-            c.restore();
-          }
-          c.shadowBlur = 0;
-          for (const o of orbs) {
-            if (o.type === "spark") { c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 14; star(c, o.x, o.y, 11, G.t * 2); c.fill(); c.shadowBlur = 0; }
-            else { c.strokeStyle = C.turq; c.lineWidth = 3; c.shadowColor = C.turq; c.shadowBlur = 12; c.beginPath(); c.arc(o.x, o.y, 12, 0, 7); c.stroke(); c.shadowBlur = 0; text(c, "🛡️", o.x, o.y + 1, 13); }
-          }
-          if (shield) { c.strokeStyle = "rgba(" + C.t + ",.85)"; c.lineWidth = 3; c.beginPath(); c.arc(px, py, 30, 0, 7); c.stroke(); }
-          if (hurt > 0) { c.fillStyle = "rgba(255,122,107," + hurt + ")"; c.fillRect(0, 0, W, H); }
-          suvi(c, px, py, 16, { t: G.t, mouth: 0 });
-        },
-        down(x, y) { tx = x; ty = y - 40; bound(); },
-        move(x, y) { tx = x; ty = y - 40; bound(); },
-        key(e) {
-          if (e.key === "ArrowLeft") { tx -= 70; bound(); return true; }
-          if (e.key === "ArrowRight") { tx += 70; bound(); return true; }
-          if (e.key === "ArrowUp") { ty -= 70; bound(); return true; }
-          if (e.key === "ArrowDown") { ty += 70; bound(); return true; }
-        }
-      };
-    }));
 
     /* =====================================================================
        ۸) ۲۰۴۸ سووی (فقط اشتراک Start و Plus) — کاشی‌ها رو بکش و ادغام کن
@@ -1089,386 +1038,9 @@
       };
     }));
 
-    /* =====================================================================
-       ۱۱) تونل الماس (اشتراک Start و Plus) — بچرخ و از شکاف حلقه‌های سه‌بعدی رد شو
-       ===================================================================== */
-    reg(defineCanvas({
-      id: "tunnel", tier: "start", emoji: "🌀", title: "تونل الماس", titleEn: "Diamond Tunnel",
-      desc: "تو تونل نورانیِ سه‌بعدی بچرخ و از شکاف رد شو", descEn: "Spin through the 3D tunnel and slip through the gaps",
-      how: "انگشتت رو هرجای صفحه بکش تا سووی دور تونل بچرخه و از شکافِ باز هر حلقه رد بشه. 💎 الماس‌ها امتیاز اضافه می‌دن. هر برخورد یکی از ۳ جونت رو می‌گیره؛ هرچی جلوتر بری سرعت بیشتر می‌شه!",
-      howEn: "Drag anywhere to spin Suvi around the tunnel and slip through each ring's open gap. 💎 Diamonds give bonus points. Each hit costs one of your 3 lives — and it gets faster the farther you go!"
-    }, (G) => {
-      const SECT = 12, ZFAR = 15, NEAR = 0.3, TWO_PI = Math.PI * 2;
-      let rings, gems, ang, tang, time, lives, inv, shake;
-      const sectorOf = (a) => { const n = ((a % TWO_PI) + TWO_PI) % TWO_PI; return Math.floor((n / TWO_PI) * SECT) % SECT; };
-      function newRing(z) {
-        const gw = clamp(4 - Math.floor(time / 9), 2, 4);
-        const start = ri(0, SECT - 1);
-        const sectors = Array.from({ length: SECT }, (_, i) => !(((i - start) % SECT + SECT) % SECT < gw));
-        return { z, sectors, checked: false, gapMid: ((start + gw / 2) / SECT) * TWO_PI, col: pick([C.turq, C.coral, C.ind, C.gold]) };
-      }
-      function reset() {
-        rings = []; gems = []; ang = 0; tang = 0; time = 0; lives = 3; inv = 0; shake = 0;
-        for (let z = 5; z <= ZFAR; z += 3) rings.push(newRing(z));
-        G.S.setLives(lives);
-      }
-      function hit() {
-        if (inv > 0) return;
-        lives--; G.S.setLives(lives); inv = 1.1; shake = 1; vib(30);
-        if (lives <= 0) G.S.over(G.S.score);
-      }
-      reset();
-      return {
-        reset,
-        update(dt) {
-          time += dt; inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 3);
-          ang += (((tang - ang + Math.PI * 3) % TWO_PI) - Math.PI) * Math.min(1, dt * 9);
-          const speed = Math.min(9, 3.1 + time * 0.055);
-          for (const r of rings) {
-            r.z -= speed * dt;
-            if (!r.checked && r.z < 0.95 && r.z > 0.25) {
-              r.checked = true;
-              if (r.sectors[sectorOf(ang)]) hit(); else G.S.setScore(G.S.score + 2);
-            }
-          }
-          rings = rings.filter((r) => r.z > 0.12);
-          let farthest = 0; for (const r of rings) if (r.z > farthest) farthest = r.z;
-          if (farthest < ZFAR - 3) rings.push(newRing(ZFAR));
-          if (Math.random() < dt * 0.5 && rings.length) { const src = rings[rings.length - 1]; gems.push({ z: src.z, a: src.gapMid, got: false }); }
-          for (const gm of gems) {
-            gm.z -= speed * dt;
-            if (!gm.got && gm.z < 0.9 && gm.z > 0.2) {
-              const da = Math.abs((((gm.a - ang) % TWO_PI) + Math.PI * 3) % TWO_PI - Math.PI);
-              if (da < 0.5) { gm.got = true; G.S.setScore(G.S.score + 5); vib(10); }
-            }
-          }
-          gems = gems.filter((gm) => gm.z > 0.1 && !gm.got);
-        },
-        draw(c, W, H) {
-          bg(c, W, H, "#0a0a1e", "#05050d");
-          const cx = W / 2 + (shake ? rnd(-5, 5) * shake : 0), cy = H / 2 + (shake ? rnd(-5, 5) * shake : 0);
-          const K = Math.min(W, H) * 0.46;
-          const s = (z) => K / Math.max(z, NEAR);
-          c.strokeStyle = "rgba(" + C.t + ",.12)"; c.lineWidth = 1.4;
-          for (let z = 1; z <= ZFAR; z += 1) { c.beginPath(); c.arc(cx, cy, s(z), 0, TWO_PI); c.stroke(); }
-          for (let i = 0; i < SECT; i++) { const a = (i / SECT) * TWO_PI; c.beginPath(); c.moveTo(cx + Math.cos(a) * s(ZFAR), cy + Math.sin(a) * s(ZFAR)); c.lineTo(cx + Math.cos(a) * s(0.5), cy + Math.sin(a) * s(0.5)); c.stroke(); }
-          const sorted = rings.slice().sort((a, b) => b.z - a.z);
-          for (const r of sorted) {
-            const rad = s(r.z), bw = Math.max(4, 16 * (rad / K));
-            c.strokeStyle = r.col; c.lineWidth = bw; c.shadowColor = r.col; c.shadowBlur = 10 * (rad / K);
-            for (let i = 0; i < SECT; i++) { if (!r.sectors[i]) continue; c.beginPath(); c.arc(cx, cy, rad, (i / SECT) * TWO_PI, ((i + 1) / SECT) * TWO_PI); c.stroke(); }
-            c.shadowBlur = 0;
-          }
-          for (const gm of gems) {
-            const rad = s(gm.z), x = cx + Math.cos(gm.a) * rad, y = cy + Math.sin(gm.a) * rad, sz = Math.max(3, 9 * (rad / K));
-            c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 10;
-            c.save(); c.translate(x, y); c.rotate(G.t * 3);
-            c.beginPath(); c.moveTo(0, -sz); c.lineTo(sz * 0.7, 0); c.lineTo(0, sz); c.lineTo(-sz * 0.7, 0); c.closePath(); c.fill();
-            c.restore(); c.shadowBlur = 0;
-          }
-          const R0 = s(0.62), px = cx + Math.cos(ang) * R0, py = cy + Math.sin(ang) * R0;
-          if (inv <= 0 || Math.floor(G.t * 14) % 2) suvi(c, px, py, 17, { t: G.t, lx: -Math.cos(ang), ly: -Math.sin(ang) });
-          if (inv > 0.6) { c.fillStyle = "rgba(255,122,107,.32)"; c.fillRect(0, 0, W, H); }
-        },
-        down(x, y) { tang = Math.atan2(y - G.H / 2, x - G.W / 2); },
-        move(x, y) { tang = Math.atan2(y - G.H / 2, x - G.W / 2); },
-        key(e) { if (e.key === "ArrowLeft") { tang -= 0.45; return true; } if (e.key === "ArrowRight") { tang += 0.45; return true; } }
-      };
-    }));
 
-    /* =====================================================================
-       ۱۲) دوی مکعبی (اشتراک Start و Plus) — بپر، سر بخور، لِین عوض کن
-       ===================================================================== */
-    reg(defineCanvas({
-      id: "cubedash", tier: "start", emoji: "🧊", title: "دوی مکعبی", titleEn: "Cube Dash",
-      desc: "بپر، سر بخور، لِین عوض کن و با سرعت بدو", descEn: "Jump, slide, switch lanes and run",
-      how: "برای تعویض لِین به چپ/راست بکش، برای پریدن از موانع پایین بکش بالا و برای سرخوردن زیر موانع بالایی بکش پایین. هر برخورد بازی رو تموم می‌کنه، پس تند تصمیم بگیر!",
-      howEn: "Swipe left/right to switch lanes, swipe up to jump low bars, swipe down to slide under overhead gates. One hit ends the run, so decide fast!"
-    }, (G) => {
-      let lane, laneF, objs, dist, speed, nextAt, time, jumpT, slideT, coins, down0, shake;
-      const ZF = 13;
-      const geo = () => ({ hy: G.H * 0.3, by: G.H - 90, cx: G.W / 2, Wr: Math.min(G.W * 0.92, 560) });
-      const hw = (g, s) => (g.Wr / 2) * (0.1 + 0.9 * s);
-      const sy = (g, s) => g.hy + (g.by - g.hy) * s;
-      const lx = (g, s, l) => g.cx + (l - 1) * ((2 * hw(g, s)) / 3);
-      function reset() { lane = 1; laneF = 1; objs = []; dist = 0; speed = 6.2; nextAt = 4; time = 0; jumpT = 0; slideT = 0; coins = 0; down0 = null; shake = 0; }
-      function spawnRow() {
-        const r = Math.random();
-        if (r < 0.32) objs.push({ k: "wall", l: ri(0, 2), z: ZF });
-        else if (r < 0.58) objs.push({ k: "bar", l: ri(0, 2), z: ZF });
-        else if (r < 0.84) objs.push({ k: "arch", l: ri(0, 2), z: ZF });
-        else { const l = ri(0, 2); for (let i = 0; i < 4; i++) objs.push({ k: "coin", l, z: ZF + i * 0.7 }); }
-      }
-      reset();
-      return {
-        reset,
-        update(dt) {
-          time += dt; jumpT = Math.max(0, jumpT - dt); slideT = Math.max(0, slideT - dt); shake = Math.max(0, shake - dt * 3);
-          speed = Math.min(13, 6.2 + time * 0.14);
-          dist += speed * dt;
-          laneF += (lane - laneF) * Math.min(1, dt * 12);
-          if (dist >= nextAt) { spawnRow(); nextAt = dist + rnd(2.2, 3.4) * Math.max(0.55, 1 - time * 0.006); }
-          for (const o of objs) {
-            o.z -= speed * dt;
-            if (!o.dead && o.z < 1.3 && o.z > 0.55 && Math.abs(o.l - laneF) < 0.55) {
-              if (o.k === "coin") { o.dead = true; coins++; }
-              else if (o.k === "bar" && jumpT > 0) o.dead = true;
-              else if (o.k === "arch" && slideT > 0) o.dead = true;
-              else { shake = 1; return G.S.over(Math.floor(dist * 3) + coins * 5, "🪙 " + toFa(coins)); }
-            }
-          }
-          objs = objs.filter((o) => !o.dead && o.z > 0.5);
-          G.S.setScore(Math.floor(dist * 3) + coins * 5);
-          G.S.setMid("🪙 " + toFa(coins));
-        },
-        draw(c, W, H) {
-          const g = geo();
-          bg(c, W, H, "#10142c", "#070912");
-          const sky = c.createLinearGradient(0, 0, 0, g.hy); sky.addColorStop(0, "#161b3d"); sky.addColorStop(1, "#2b1d4a"); c.fillStyle = sky; c.fillRect(0, 0, W, g.hy + 1);
-          const ground = c.createLinearGradient(0, g.hy, 0, H); ground.addColorStop(0, "#120a24"); ground.addColorStop(1, "#05030c"); c.fillStyle = ground; c.fillRect(0, g.hy, W, H - g.hy);
-          const topY = g.hy, botY = g.by + 90;
-          c.fillStyle = "#0b0e1f"; c.beginPath(); c.moveTo(g.cx - hw(g, 0), topY); c.lineTo(g.cx + hw(g, 0), topY); c.lineTo(g.cx + hw(g, 1.3), botY); c.lineTo(g.cx - hw(g, 1.3), botY); c.closePath(); c.fill();
-          c.strokeStyle = C.turq; c.lineWidth = 3; c.shadowColor = C.turq; c.shadowBlur = 12;
-          for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(g.cx + sd * hw(g, 0), topY); c.lineTo(g.cx + sd * hw(g, 1.3), botY); c.stroke(); }
-          c.shadowBlur = 0;
-          for (let i = 1; i < 10; i++) { const s0 = (i - (dist % 1)) / 10; if (s0 <= 0) continue; const ss = s0 * s0, y = sy(g, ss); c.strokeStyle = "rgba(" + C.t + ",.2)"; c.beginPath(); c.moveTo(g.cx - hw(g, ss), y); c.lineTo(g.cx + hw(g, ss), y); c.stroke(); }
-          const list = objs.slice().sort((a, b) => b.z - a.z);
-          for (const o of list) {
-            const s0 = 1 / o.z; if (s0 > 1.4 || s0 < 0.06) continue;
-            const x = lx(g, s0, o.l), y = sy(g, s0), lw = (2 * hw(g, s0)) / 3;
-            if (o.k === "wall") { const w = lw * 0.86, h = (g.by - g.hy) * s0 * 0.9 + 20 * s0; c.fillStyle = C.coral; c.shadowColor = C.coral; c.shadowBlur = 10 * s0; rr(c, x - w / 2, y - h, w, h, w * 0.1); c.fill(); c.shadowBlur = 0; }
-            else if (o.k === "bar") { const w = lw * 0.78, h = Math.max(6, 14 * s0); c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 10 * s0; rr(c, x - w / 2, y - h, w, h, h * 0.3); c.fill(); c.shadowBlur = 0; }
-            else if (o.k === "arch") { const w = lw * 0.84, topH = Math.max(18, 46 * s0); c.strokeStyle = C.ind; c.lineWidth = Math.max(4, 8 * s0); c.shadowColor = C.ind; c.shadowBlur = 10 * s0; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x - w / 2, y - topH); c.lineTo(x + w / 2, y - topH); c.lineTo(x + w / 2, y); c.stroke(); c.shadowBlur = 0; }
-            else { const r = lw * 0.16; c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 10 * s0; c.beginPath(); c.arc(x, y - r * 2.2, r, 0, 7); c.fill(); c.shadowBlur = 0; }
-          }
-          const pxx = lx(g, 1, laneF) + (shake > 0 ? Math.sin(G.t * 90) * 5 * shake : 0);
-          const jy = jumpT > 0 ? -Math.sin((jumpT / 0.5) * Math.PI) * 54 : 0;
-          const squ = slideT > 0 ? 0.5 : 1;
-          if (true) suvi(c, pxx, g.by - 18 + jy + (1 - squ) * 10, 22 * squ, { t: G.t, mouth: 0.4, ly: jy < -5 ? -2 : 1 });
-          if (!jumpT && !slideT) text(c, t("بکش بالا/پایین/کنار ⬆️⬇️↔️", "Swipe up/down/side ⬆️⬇️↔️"), W / 2, H * 0.18, 15, "rgba(255,255,255,.35)");
-        },
-        down(x, y) { down0 = [x, y]; },
-        up(x, y) {
-          if (!down0) return;
-          const dx = x - down0[0], dy = y - down0[1];
-          if (Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx)) { if (dy < 0 && jumpT <= 0 && slideT <= 0) jumpT = 0.5; else if (dy > 0 && slideT <= 0 && jumpT <= 0) slideT = 0.45; }
-          else if (Math.abs(dx) > 26) lane = clamp(lane + (dx > 0 ? 1 : -1), 0, 2);
-          down0 = null;
-        },
-        key(e) {
-          if (e.key === "ArrowLeft") { lane = clamp(lane - 1, 0, 2); return true; }
-          if (e.key === "ArrowRight") { lane = clamp(lane + 1, 0, 2); return true; }
-          if (e.key === "ArrowUp" || e.key === " ") { if (jumpT <= 0 && slideT <= 0) jumpT = 0.5; return true; }
-          if (e.key === "ArrowDown") { if (slideT <= 0 && jumpT <= 0) slideT = 0.45; return true; }
-        }
-      };
-    }));
 
-    /* =====================================================================
-       ۱۳) نبرد ستاره‌ای (فقط اشتراک Plus) — تو عمق فضا بجنگ، باس‌های دوردست رو بزن
-       ===================================================================== */
-    reg(defineCanvas({
-      id: "starassault", tier: "plus", emoji: "🚀", title: "نبرد ستاره‌ای", titleEn: "Star Assault",
-      desc: "تو عمق فضا بجنگ، دشمن‌های دوردست رو منهدم کن", descEn: "Fight in deep space, blast distant enemies",
-      how: "انگشتت رو بکش تا سفینه حرکت کنه؛ تیراندازی خودکاره و سمت نزدیک‌ترین دشمن می‌ره. نذار دشمن‌ها بهت برسن وگرنه جون از دست می‌دی. هر ۹ کشته یه باس غول‌پیکر از دوردست ظاهر می‌شه!",
-      howEn: "Drag to move your ship — it auto-fires at the nearest target. Don't let enemies reach you or you'll lose a life. A giant boss looms out of the distance every 9 kills!"
-    }, (G) => {
-      const ZF = 13, NEARZ = 0.85;
-      let px, py, tx, ty, foes, bullets, fx, lives, inv, fireT, kills, shake, time, bossWarn, spawnAt;
-      const K = () => Math.min(G.W, G.H) * 0.5;
-      const sOf = (z) => K() / Math.max(z, 0.22);
-      function reset() {
-        px = G.W / 2; py = G.H * 0.78; tx = px; ty = py; foes = []; bullets = []; fx = [];
-        lives = 3; inv = 0; fireT = 0; kills = 0; shake = 0; time = 0; bossWarn = 0; spawnAt = 1.4;
-        G.S.setLives(lives);
-      }
-      function spawnFoe() {
-        if (kills > 0 && kills % 9 === 0 && !foes.some((f) => f.boss)) { foes.push({ wx: 0, wy: -0.1, z: ZF, hp: 14, max: 14, boss: true, checked: false, spd: 1.1 }); bossWarn = 1.6; return; }
-        const type = Math.random() < 0.3 ? "fighter" : "drone";
-        foes.push({ wx: rnd(-0.85, 0.85), wy: rnd(-0.6, 0.5), z: ZF, hp: type === "fighter" ? 2 : 1, max: type === "fighter" ? 2 : 1, type, checked: false, spd: type === "fighter" ? 1.5 : 1 });
-      }
-      function kill(f) {
-        G.S.setScore(G.S.score + (f.boss ? 400 : f.type === "fighter" ? 25 : 12));
-        kills++; shake = Math.max(shake, f.boss ? 1.4 : 0.4); vib(f.boss ? 50 : 12);
-        const s0 = sOf(f.z), x = G.W / 2 + f.wx * s0, y = G.H * 0.42 + f.wy * s0;
-        for (let i = 0; i < (f.boss ? 50 : 14); i++) { const a = rnd(0, 6.28), sp = rnd(50, f.boss ? 300 : 180); fx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(0.3, 0.7), col: f.boss ? C.gold : C.coral }); }
-      }
-      function hitMe() {
-        if (inv > 0) return;
-        lives--; G.S.setLives(lives); inv = 1.3; shake = 1; vib(35);
-        if (lives <= 0) G.S.over(G.S.score, t("کشته‌ها ", "Kills ") + toFa(kills));
-      }
-      reset();
-      return {
-        reset,
-        update(dt) {
-          time += dt;
-          px += (tx - px) * Math.min(1, dt * 14); py += (ty - py) * Math.min(1, dt * 14);
-          px = clamp(px, 30, G.W - 30); py = clamp(py, G.H * 0.3, G.H - 30);
-          inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 3); bossWarn = Math.max(0, bossWarn - dt);
-          spawnAt -= dt;
-          if (spawnAt <= 0 && !foes.some((f) => f.boss)) { spawnFoe(); spawnAt = Math.max(0.55, 1.5 - time * 0.01); }
-          for (const f of foes) {
-            f.z -= f.spd * (1.1 + Math.min(1.6, time * 0.02)) * dt;
-            if (!f.checked && f.z < 1.1 && f.z > 0.5) {
-              f.checked = true;
-              const s0 = sOf(f.z), x = G.W / 2 + f.wx * s0, y = G.H * 0.42 + f.wy * s0;
-              if (Math.hypot(x - px, y - py) < (f.boss ? 110 : 40)) hitMe();
-            }
-          }
-          fireT -= dt;
-          if (fireT <= 0 && foes.length) {
-            fireT = 0.2;
-            let best = null;
-            for (const f of foes) { if (f.dead) continue; if (!best || f.z < best.z) best = f; }
-            if (best) bullets.push({ wx: best.wx, wy: best.wy, z: NEARZ, target: best });
-          }
-          for (const b of bullets) {
-            b.z += 9.5 * dt;
-            if (b.target && !b.target.dead && b.z >= b.target.z) {
-              b.target.hp--; b.dead = true;
-              if (b.target.hp <= 0 && !b.target.dead) { b.target.dead = true; kill(b.target); }
-            } else if (!b.target || b.target.dead || b.z > ZF + 1) b.dead = true;
-          }
-          bullets = bullets.filter((b) => !b.dead);
-          foes = foes.filter((f) => !f.dead && f.z > 0.2);
-          for (const p of fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
-          fx = fx.filter((p) => p.life > 0);
-        },
-        draw(c, W, H) {
-          bg(c, W, H, "#070a1c", "#03040c");
-          for (let i = 0; i < 46; i++) { c.fillStyle = "rgba(255,255,255," + (0.12 + (i % 5) * 0.08) + ")"; c.fillRect((i * 83) % W, (i * 59 + G.t * (14 + (i % 4) * 16)) % H, 2, 2); }
-          const shx = shake ? rnd(-6, 6) * shake : 0, shy = shake ? rnd(-6, 6) * shake : 0;
-          const list = foes.slice().sort((a, b) => b.z - a.z);
-          for (const f of list) {
-            const s0 = sOf(f.z); if (s0 < 0.04) continue;
-            const x = G.W / 2 + f.wx * s0 + shx, y = H * 0.42 + f.wy * s0 + shy, r = (f.boss ? 60 : 20) * s0;
-            c.save(); c.translate(x, y);
-            const col = f.boss ? C.coral : f.type === "fighter" ? C.ind : C.turq;
-            c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10 * s0;
-            c.beginPath(); c.moveTo(0, r); c.lineTo(-r, -r * 0.6); c.lineTo(-r * 0.35, -r * 0.3); c.lineTo(0, -r); c.lineTo(r * 0.35, -r * 0.3); c.lineTo(r, -r * 0.6); c.closePath(); c.fill(); c.shadowBlur = 0;
-            c.fillStyle = "#fff"; c.beginPath(); c.arc(-r * 0.25, 0, r * 0.14, 0, 7); c.arc(r * 0.25, 0, r * 0.14, 0, 7); c.fill();
-            c.restore();
-            if (f.boss) { c.fillStyle = "rgba(255,255,255,.15)"; rr(c, W * 0.2, 16, W * 0.6, 8, 4); c.fill(); c.fillStyle = C.coral; rr(c, W * 0.2, 16, Math.max(5, W * 0.6 * (f.hp / f.max)), 8, 4); c.fill(); }
-          }
-          for (const b of bullets) { const s0 = sOf(b.z), x = G.W / 2 + b.wx * s0 + shx, y = H * 0.42 + b.wy * s0 + shy, r = Math.max(2, 5 * s0); c.fillStyle = C.gold; c.shadowColor = C.gold; c.shadowBlur = 10; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.shadowBlur = 0; }
-          for (const p of fx) { c.globalAlpha = clamp(p.life * 2, 0, 1); c.fillStyle = p.col; c.fillRect(p.x - 2, p.y - 2, 4, 4); }
-          c.globalAlpha = 1;
-          if (inv <= 0 || Math.floor(G.t * 14) % 2) suvi(c, px + shx, py + shy, 20, { t: G.t, mouth: 0.3 });
-          if (inv > 0.9) { c.fillStyle = "rgba(255,122,107,.3)"; c.fillRect(0, 0, W, H); }
-          if (bossWarn > 0) text(c, t("⚠️ باس در حال نزدیک شدنه!", "⚠️ Boss incoming!"), W / 2, H * 0.18, 24, "rgba(255,255,255," + Math.min(1, bossWarn) + ")");
-        },
-        down(x, y) { tx = x; ty = y; },
-        move(x, y) { tx = x; ty = y; },
-        key(e) { if (e.key === "ArrowLeft") { tx -= 60; return true; } if (e.key === "ArrowRight") { tx += 60; return true; } if (e.key === "ArrowUp") { ty -= 60; return true; } if (e.key === "ArrowDown") { ty += 60; return true; } }
-      };
-    }));
 
-    /* =====================================================================
-       ۱۴) نبرد با تایتان (فقط اشتراک Plus) — غول عظیم از دوردست می‌رسه؛ شکستش بده
-       ===================================================================== */
-    reg(defineCanvas({
-      id: "titan", tier: "plus", emoji: "🐉", title: "نبرد با تایتان", titleEn: "Titan Clash",
-      desc: "غول عظیم از دوردست نزدیک می‌شه، ببین می‌تونی شکستش بدی", descEn: "A colossal titan is closing in — can you take it down",
-      how: "برای عوض‌کردن لِین چپ/راست بکش، برای پریدن از کوبش پا بکش بالا و برای سرخوردن زیر دست‌انداز بکش پایین. وقتی تایتان بعد از حمله درخشان و ضعیف شد، سریع روی صفحه ضربه بزن تا بهش آسیب بزنی!",
-      howEn: "Swipe left/right to switch lanes, swipe up to jump a stomp, swipe down to slide under a sweep. When the titan flashes open after an attack, tap fast to strike it!"
-    }, (G) => {
-      const COMBAT = 3.1, APPROACH_SPD = 2.4;
-      let lane, laneF, dist, jumpT, slideT, lives, inv, hp, maxHp, state, timer, tellLane, tellKind, taps, shake, down0;
-      function reset() {
-        lane = 1; laneF = 1; dist = 22; jumpT = 0; slideT = 0; lives = 3; inv = 0;
-        maxHp = 46; hp = maxHp; state = "approach"; timer = 0; tellLane = 1; tellKind = "stomp"; taps = 0; shake = 0; down0 = null;
-        G.S.setLives(lives);
-      }
-      const geo = () => ({ hy: G.H * 0.26, by: G.H - 100, cx: G.W / 2, Wr: Math.min(G.W * 0.9, 560) });
-      const hw = (g, s) => (g.Wr / 2) * (0.12 + 0.88 * s);
-      const lx = (g, s, l) => g.cx + (l - 1) * ((2 * hw(g, s)) / 3);
-      function startTell() { state = "tell"; timer = Math.max(0.5, 0.95 - (1 - hp / maxHp) * 0.4); tellKind = Math.random() < 0.5 ? "stomp" : "swipe"; tellLane = ri(0, 2); }
-      function hitMe() {
-        if (inv > 0) return;
-        lives--; G.S.setLives(lives); inv = 1.1; shake = 1; vib(35);
-        if (lives <= 0) G.S.over(G.S.score, t("آسیب به تایتان ", "Damage dealt ") + toFa(maxHp - hp) + "/" + toFa(maxHp));
-      }
-      function damageTitan(n) {
-        hp = Math.max(0, hp - n); G.S.setScore(G.S.score + n * 8); vib(10);
-        if (hp <= 0) { shake = 1.4; G.S.setScore(G.S.score + 500); G.S.over(G.S.score, t("🏆 تایتان شکست خورد!", "🏆 Titan defeated!")); }
-      }
-      reset();
-      return {
-        reset,
-        update(dt) {
-          jumpT = Math.max(0, jumpT - dt); slideT = Math.max(0, slideT - dt);
-          inv = Math.max(0, inv - dt); shake = Math.max(0, shake - dt * 3);
-          laneF += (lane - laneF) * Math.min(1, dt * 12);
-          if (state === "approach") {
-            dist = Math.max(COMBAT, dist - APPROACH_SPD * dt);
-            if (dist <= COMBAT + 0.02) { state = "cooldown"; timer = 1.0; }
-          } else if (state === "cooldown") {
-            G.S.setScore(G.S.score + Math.floor(dt * 6));
-            timer -= dt; if (timer <= 0) startTell();
-          } else if (state === "tell") {
-            timer -= dt;
-            if (timer <= 0) {
-              state = "open"; timer = 1.0; taps = 0;
-              const dodged = tellKind === "stomp" ? (Math.abs(lane - tellLane) > 0.4 || jumpT > 0) : slideT > 0;
-              if (!dodged) hitMe(); else G.S.setScore(G.S.score + 15);
-            }
-          } else if (state === "open") {
-            timer -= dt; if (timer <= 0) { state = "cooldown"; timer = 0.7; }
-          }
-        },
-        draw(c, W, H) {
-          const g = geo();
-          bg(c, W, H, "#160b22", "#05040b");
-          const sky = c.createLinearGradient(0, 0, 0, g.hy); sky.addColorStop(0, "#2a0f3a"); sky.addColorStop(1, "#160b22"); c.fillStyle = sky; c.fillRect(0, 0, W, g.hy + 1);
-          const ground = c.createLinearGradient(0, g.hy, 0, H); ground.addColorStop(0, "#140a1f"); ground.addColorStop(1, "#04030a"); c.fillStyle = ground; c.fillRect(0, g.hy, W, H - g.hy);
-          const topY = g.hy, botY = g.by + 100;
-          c.fillStyle = "#0c0714"; c.beginPath(); c.moveTo(g.cx - hw(g, 0), topY); c.lineTo(g.cx + hw(g, 0), topY); c.lineTo(g.cx + hw(g, 1.3), botY); c.lineTo(g.cx - hw(g, 1.3), botY); c.closePath(); c.fill();
-          c.strokeStyle = C.coral; c.lineWidth = 2.5; c.shadowColor = C.coral; c.shadowBlur = 10;
-          for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(g.cx + sd * hw(g, 0), topY); c.lineTo(g.cx + sd * hw(g, 1.3), botY); c.stroke(); }
-          c.shadowBlur = 0;
-          const shx = shake ? rnd(-7, 7) * shake : 0;
-          const scale = Math.min(1.35, (18 / Math.max(dist, COMBAT)) * 0.24);
-          const tcx = g.cx + shx, tcy = topY + 20, R = Math.min(W, H) * (0.22 + scale * 0.5);
-          const open = state === "open";
-          c.save(); c.translate(tcx, tcy);
-          c.fillStyle = open ? C.gold : "#3a1030"; c.shadowColor = open ? C.gold : C.coral; c.shadowBlur = open ? 30 : 16;
-          c.beginPath(); c.moveTo(0, R * 0.9); c.lineTo(-R, R * 0.1); c.lineTo(-R * 0.7, -R * 0.5); c.lineTo(-R * 0.25, -R * 0.3); c.lineTo(0, -R); c.lineTo(R * 0.25, -R * 0.3); c.lineTo(R * 0.7, -R * 0.5); c.lineTo(R, R * 0.1); c.closePath(); c.fill(); c.shadowBlur = 0;
-          c.fillStyle = "#ffdca0"; c.beginPath(); c.arc(-R * 0.28, -R * 0.05, R * 0.14, 0, 7); c.arc(R * 0.28, -R * 0.05, R * 0.14, 0, 7); c.fill();
-          c.fillStyle = "#1a0a16"; c.beginPath(); c.arc(-R * 0.28, -R * 0.02, R * 0.07, 0, 7); c.arc(R * 0.28, -R * 0.02, R * 0.07, 0, 7); c.fill();
-          c.restore();
-          if (state === "tell" && Math.floor(G.t * 10) % 2 === 0) {
-            if (tellKind === "stomp") { const x = lx(g, 1, tellLane); c.fillStyle = "rgba(255,200,87,.3)"; c.beginPath(); c.moveTo(x - hw(g, 1) / 3, topY); c.lineTo(x + hw(g, 1) / 3, topY); c.lineTo(lx(g, 1.3, tellLane) + hw(g, 1.3) / 3, botY); c.lineTo(lx(g, 1.3, tellLane) - hw(g, 1.3) / 3, botY); c.closePath(); c.fill(); text(c, "⬆️", x, g.by - 60, 26); }
-            else { c.fillStyle = "rgba(255,122,107,.26)"; c.fillRect(g.cx - hw(g, 1.3), g.by - 70, hw(g, 1.3) * 2, 36); text(c, "⬇️", g.cx, g.by - 92, 26); }
-          }
-          c.fillStyle = "rgba(255,255,255,.14)"; rr(c, W * 0.18, 12, W * 0.64, 9, 4); c.fill();
-          c.fillStyle = open ? C.gold : C.coral; rr(c, W * 0.18, 12, Math.max(5, W * 0.64 * (hp / maxHp)), 9, 4); c.fill();
-          const pxx = lx(g, 1, laneF) + (shake > 0 ? Math.sin(G.t * 90) * 4 * shake : 0);
-          const jy = jumpT > 0 ? -Math.sin((jumpT / 0.5) * Math.PI) * 50 : 0;
-          const squ = slideT > 0 ? 0.55 : 1;
-          if (inv <= 0 || Math.floor(G.t * 14) % 2) suvi(c, pxx, g.by - 16 + jy + (1 - squ) * 9, 22 * squ, { t: G.t, mouth: 0.4 });
-          if (dist > COMBAT + 0.1) text(c, t("غول نزدیک می‌شه…", "The titan approaches…"), W / 2, H * 0.13, 20, "rgba(255,255,255,.8)");
-          else if (open) text(c, t("حالا ضربه بزن! 👊", "Strike now! 👊"), W / 2, H * 0.13, 22, C.gold);
-        },
-        down(x, y) { down0 = [x, y]; },
-        up(x, y) {
-          if (!down0) return;
-          const dx = x - down0[0], dy = y - down0[1];
-          const small = Math.abs(dx) < 18 && Math.abs(dy) < 18;
-          if (small) { if (state === "open" && taps < 3) { taps++; damageTitan(3); } }
-          else if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { if (dy < 0 && jumpT <= 0) jumpT = 0.5; else if (dy > 0 && slideT <= 0) slideT = 0.45; }
-          else if (Math.abs(dx) > 24) lane = clamp(lane + (dx > 0 ? 1 : -1), 0, 2);
-          down0 = null;
-        },
-        key(e) {
-          if (e.key === "ArrowLeft") { lane = clamp(lane - 1, 0, 2); return true; }
-          if (e.key === "ArrowRight") { lane = clamp(lane + 1, 0, 2); return true; }
-          if (e.key === "ArrowUp") { if (jumpT <= 0) jumpT = 0.5; return true; }
-          if (e.key === "ArrowDown") { if (slideT <= 0) slideT = 0.45; return true; }
-          if (e.key === " ") { if (state === "open" && taps < 3) { taps++; damageTitan(3); } return true; }
-        }
-      };
-    }));
 
   } catch (e) {
     console.warn("Suvreno games skipped:", e && e.message || e);

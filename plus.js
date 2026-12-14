@@ -288,16 +288,19 @@
        هنوز جوابی از سرور نیومده یا Worker قدیمیه؛ به‌محض اینکه backend مقدار معتبر بده، همیشه همون جایگزین می‌شه. */
     const FB = {
       free: { msg: 30, gen: 5, edit: 5, search: 3, history: 12, note: 8000 },
-      p7: { key: "p7", name: "Suvreno Start", price: 75000, days: 7, walletToman: 4700, limits: { msg: 1000, gen: 300, edit: 300, search: 300, pmsg: 100000, premiumImage: 1, history: 18, note: 16000 } },
+      p7: { key: "p7", name: "Suvreno Start", price: 38000, days: 7, walletToman: 4700, limits: { msg: 1000, gen: 300, edit: 300, search: 300, pmsg: 100000, premiumImage: 1, history: 18, note: 16000 } },
       p14: { key: "p14", name: "Suvreno Plus", price: 139000, days: 14, walletToman: 9500, limits: { msg: 1000, gen: 300, edit: 300, search: 300, pmsg: 100000, premiumImage: 5, history: 24, note: 24000 } },
-      p30: { key: "p30", name: "Suvreno Plus Moon", price: 309000, days: 30, walletToman: 21500, limits: { msg: 1200, gen: 360, edit: 360, search: 360, pmsg: 100000, premiumImage: 12, history: 28, note: 28000 } },
-      pro: { key: "pro", name: "Suvreno Pro", price: 990000, days: 30, walletToman: 800000, limits: { msg: 1200, gen: 360, edit: 360, search: 360, pmsg: 100000, premiumImage: 20, history: 28, note: 28000 } },
+      p30: { key: "p30", name: "Suvreno Plus Moon", price: 279000, days: 30, walletToman: 21500, limits: { msg: 1200, gen: 360, edit: 360, search: 360, pmsg: 100000, premiumImage: 12, history: 28, note: 28000 } },
+      pro: { key: "pro", name: "Suvreno Pro", price: 990000, days: 30, walletToman: 80000, limits: { msg: 1200, gen: 360, edit: 360, search: 360, pmsg: 100000, premiumImage: 20, history: 28, note: 28000 } },
     };
     const plansOf = () => {
       const pl = state.plans || {};
+      /* قیمت Start فقط در نسخه‌ی فروشگاهی (Bazaar/Myket): کمیسیون استور از قیمت کم می‌شود، پس SKU باید در پنل استور دقیقاً همین عدد باشد. */
+      const IAP_PRICE = { p7: 49000 };
+      const iapAdj = (o, k) => { try { if (isIap() && IAP_PRICE[k]) return { ...o, price: IAP_PRICE[k] }; } catch {} return o; };
       const mk = (k, legacy) => { const b = pl[k] || {}; return { ...FB[k], ...(legacy || {}), ...b, limits: { ...FB[k].limits, ...(b.limits || {}) } }; };
       return {
-        p7: mk("p7"),
+        p7: iapAdj(mk("p7"), "p7"),
         p14: mk("p14", { price: state.priceToman || FB.p14.price, days: state.days || FB.p14.days }), // priceToman/days = فیلدهای قدیمیِ Worker
         p30: mk("p30"),
         pro: mk("pro"),
@@ -309,7 +312,7 @@
     function rowsFor(K) {
       const F = state.features || {}, fr = freeOf(), P = plansOf(), L7 = P.p7.limits, L14 = P.p14.limits, L30 = P[K].limits;
       const na = "—", soon = t("به‌زودی", "Soon");
-      const walP = K === "pro" ? Math.round(Number(P[K].walletToman) / 10) : P[K].walletToman; // Pro در کد به تومان نگه‌داری می‌شود (مثل proCard: ÷۱۰ = اعتبار)
+      const walP = P[K].walletToman; /* Worker پیش‌تر همه‌ی پلن‌ها (از جمله Pro) را به واحد اعتبار تبدیل کرده؛ تقسیم دوباره باعث نمایش ۸٬۰۰۰ به‌جای ۸۰٬۰۰۰ می‌شد */ // Pro در کد به تومان نگه‌داری می‌شود (مثل proCard: ÷۱۰ = اعتبار)
       const msgs = (v) => t(num(v) + " پیام", v + " msgs");
       const chars = (v) => t(num(Math.round(v / 1000)) + " هزار کاراکتر", Math.round(v / 1000) + "K chars");
       const toman = (v) => t(num(v) + " تومان", num(v) + " Toman");
@@ -1558,7 +1561,7 @@
     const proPick = () => !!(isPlus() && state.planKey === "pro" && state.pro && Array.isArray(state.pro.models) && state.pro.models.length);
     function proCard() {
       if (!proOn()) return "";
-      const P = plansOf().pro, ms = (state.pro.models || []), credits = Math.round(Number(P.walletToman) / 10);
+      const P = plansOf().pro, ms = (state.pro.models || []), credits = Math.round(Number(P.walletToman));
       const names = ms.map((m) => esc(m.name)).join(" · ");
       const feats = [
         t(num(ms.length) + " مدل قوی در یک جا و سوئیچ آزاد بینشون", num(ms.length) + " top models in one place, switch freely"),

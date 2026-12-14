@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!-- امنیت (CSP): فقط همین اسکریپتِ پنل اجرا می‌شود و فقط به دو Worker و ntfy.sh وصل می‌شود.
      اگر حتی یک نویسه‌ی داخل تگ script عوض شود، مقدار sha256 پایین باید دوباره حساب شود وگرنه پنل کار نمی‌کند. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4JsnNs5L1fhuys1Qfzx6all1j5SekLzmkUiMHNNRTUk='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://suvreno.sydabolfazlmohsenpour.workers.dev https://suvreno-plus.sydabolfazlmohsenpour.workers.dev https://ntfy.sh; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HKw/jpUvt3bxxQlwjuDzmC5iGM73eHGkbasy7gKuhkc='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src https://*.workers.dev https://suvreno.sydabolfazlmohsenpour.workers.dev https://suvreno-plus.sydabolfazlmohsenpour.workers.dev https://ntfy.sh; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -385,6 +385,150 @@ tbody tr:last-child td{border-bottom:0}
 .pv-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut2,#9fb0c6)}
 .pv-form input{padding:9px 10px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.18));background:rgba(0,0,0,.25);color:var(--txt,#fff);font:inherit;direction:ltr;text-align:center}
 </style>
+<style>
+/* ===== پوسته‌ی سه‌بعدی ===== */
+:root{
+  --ink:#070616;--ink2:#100e26;--glass:#15132f;--glass2:#201d45;
+  --line:rgba(160,150,255,.14);--line2:rgba(160,150,255,.28);
+  --turq:#22e4ff;--turq2:#0ea5c6;--gold:#ffcb47;--coral:#ff5c8a;--ind:#8b7bff;--ok:#42f5a7;--bad:#ff7b98;
+  --txt:#f2f1ff;--mut:#8f8bb8;--mut2:#bcb8e0;
+  --grad:linear-gradient(135deg,#8b5cf6,#22d3ee 55%,#42f5a7);
+  --acc:#22e4ff;--r:22px;
+  --card:linear-gradient(165deg,#1e1b43 0%,#141230 55%,#100e27 100%);
+  --lift:inset 0 1px 0 rgba(255,255,255,.09),0 5px 0 #0a0820,0 16px 28px -10px rgba(0,0,0,.75);
+}
+html{color-scheme:dark}
+body{background:var(--ink);background-attachment:scroll}
+body::before{opacity:1;-webkit-mask-image:none;mask-image:none;background-size:auto;
+  background:radial-gradient(60vmax 45vmax at 100% 0,rgba(139,92,246,.22),transparent 65%),
+    radial-gradient(55vmax 40vmax at 0 100%,rgba(34,211,238,.15),transparent 65%),
+    radial-gradient(40vmax 30vmax at 15% 10%,rgba(255,92,138,.10),transparent 70%)}
+.orb,.live-dot,.tab-count,.bell-dot{animation:none}
+
+/* ورود */
+.gate-card{backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid transparent;
+  background:linear-gradient(165deg,#1f1b47,#0f0d26) padding-box,linear-gradient(140deg,#8b5cf6,#22d3ee 45%,#ff5c8a) border-box;
+  box-shadow:0 10px 0 #090720,0 40px 70px -15px rgba(0,0,0,.8),0 0 70px -20px #8b5cf6}
+.gate h1,.brand b{background-image:linear-gradient(120deg,#c4b5fd,#22d3ee,#42f5a7)}
+#unlockBtn{color:#08061a;box-shadow:0 6px 0 #3b2a8c,0 18px 30px -10px rgba(139,92,246,.7)}
+#unlockBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #3b2a8c}
+
+/* ستون کناری */
+.shell{grid-template-columns:310px minmax(0,1fr)}
+.rail{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(180deg,#121030,#0b0a20);
+  box-shadow:0 0 40px rgba(0,0,0,.5);padding:18px 14px;gap:14px;min-height:0}
+.brand{border-radius:18px;padding:10px 12px;background:var(--card);box-shadow:var(--lift)}
+.main-tabs{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;gap:14px;padding:2px 2px 16px;overscroll-behavior:contain;scrollbar-width:thin}
+.ng{--c:#22d3ee;flex:none}
+.ng h6{display:flex;align-items:center;gap:8px;margin:0 4px 8px;font-size:11.5px;color:var(--c);font-weight:800}
+.ng h6::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(to left,var(--c),transparent);opacity:.45}
+.ng>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.main-tabs .ng button{flex-direction:column;justify-content:center;gap:6px;min-height:72px;padding:9px 4px 8px;font-size:11px;line-height:1.5;text-align:center;border-radius:16px;
+  background:var(--card);border:1px solid var(--line);color:var(--mut2);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 0 #07061a;transition:transform .12s}
+.main-tabs .ng button .ni{width:30px;height:30px;padding:6px;border-radius:10px;stroke:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.main-tabs .ng button:hover{transform:translateY(-2px);color:#fff;border-color:var(--c)}
+.main-tabs .ng button:active{transform:translateY(3px)}
+.main-tabs .ng button.active{color:#08061a;font-weight:800;border-color:transparent;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 0 color-mix(in srgb,var(--c) 45%,#000),0 10px 22px -8px var(--c)}
+.main-tabs .ng button.active::before{display:none}
+.main-tabs .ng button.active .ni{stroke:#08061a;background:rgba(255,255,255,.35)}
+.main-tabs .ng .tab-count{position:absolute;top:4px;inset-inline-start:4px;margin:0;min-width:19px;line-height:19px;font-size:10px;border:2px solid #100e27}
+.live-pill{box-shadow:var(--lift);background:var(--card)}
+
+/* سربرگ */
+.main{max-width:1240px;margin-inline:auto}
+.topbar{padding:14px 18px;border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--lift);
+  background:linear-gradient(110deg,color-mix(in srgb,var(--acc) 26%,#141230),#141230 60%)}
+.topbar>div:first-of-type{flex:1;min-width:0}
+#secIcon{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;color:#08061a;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 60%,#fff),var(--acc));box-shadow:inset 0 1px 0 #fff8,0 5px 0 color-mix(in srgb,var(--acc) 40%,#000),0 12px 20px -8px var(--acc)}
+#secIcon .ni{width:26px;height:26px;stroke:#08061a}
+.ghost,.tk-mini,.filter-tabs button{background:linear-gradient(180deg,#262252,#1a1739);border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 #07061a;transition:transform .1s,border-color .15s}
+.ghost:hover,.tk-mini:hover,.filter-tabs button:hover{background:linear-gradient(180deg,#302b66,#201d45);border-color:var(--acc)}
+.ghost:active,.tk-mini:active,.filter-tabs button:active{transform:translateY(3px);box-shadow:0 0 0 #07061a}
+.filter-tabs button.active{background:var(--grad);color:#08061a}
+
+/* کارت‌ها */
+.panel,.sx-box,.pv-card,.sx-fb,.order-card,.feedback-card,.tk-card,.profile-card,.event-row,.data-table-wrap,.note{
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--lift)}
+.note{border-style:solid;border-inline-start:4px solid var(--acc)}
+.panel h3,.sx-h{color:var(--txt)}
+.panel h3::before,.sx-h::before{content:"";display:inline-block;width:9px;height:9px;margin-inline-end:8px;border-radius:3px;transform:rotate(45deg);background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.sec-title::before{background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.mini-item,.pv-chip,.fi-ic{background:#0d0b24}
+.order-card.pending,.tk-card.pending{border-color:var(--gold);box-shadow:var(--lift),0 0 26px -10px var(--gold)}
+
+/* کاشی‌های آمار */
+.stats{gap:16px}
+.stat-card{--c:#8b5cf6;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);
+  background:linear-gradient(155deg,color-mix(in srgb,var(--c) 34%,#171436),#121029 70%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 0 color-mix(in srgb,var(--c) 28%,#06051a),0 18px 28px -12px rgba(0,0,0,.8);transition:transform .18s}
+.stat-card:nth-child(4n+2){--c:#22d3ee}.stat-card:nth-child(4n+3){--c:#ff5c8a}.stat-card:nth-child(4n){--c:#ffb020}
+.stat-card.good{--c:#19d68a}
+.stat-card::after,.stat-card:nth-child(n)::after{top:auto;bottom:-22px;inset-inline-start:auto;inset-inline-end:-18px;width:78px;height:78px;border-radius:22px;transform:rotate(30deg);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c) 55%,transparent),transparent 75%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+@media (hover:hover){.stat-card:hover{transform:perspective(600px) rotateX(7deg) translateY(-5px);border-color:var(--c)}}
+.stat-card.hot b,.stat-card.good b,.stat-card.warn b,.stat-card b{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 18px color-mix(in srgb,var(--c) 70%,transparent)}
+.quick button{background:var(--card);box-shadow:var(--lift)}
+.quick .ni{stroke:var(--acc)}
+.bar{box-shadow:inset 0 2px 4px rgba(0,0,0,.6);height:14px}
+.cb i,.sx-bar i{box-shadow:inset 3px 0 0 rgba(255,255,255,.25)}
+.cb i{background:linear-gradient(180deg,#22d3ee,#8b5cf6)}
+
+/* فرم‌ها، جدول، پنجره */
+input:not([type=checkbox]),select,textarea{background-color:#0b0a20!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.55);border-color:var(--line2)!important;color:var(--txt)}
+input:not([type=checkbox]),select{border-radius:12px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)!important;outline:none}
+textarea{border-radius:14px;padding:11px 13px;font:inherit}
+.sx-box select,.sx-box input{min-height:40px}
+th{background:color-mix(in srgb,var(--acc) 14%,#141230);color:var(--mut2)}
+tbody tr:hover{background:rgba(139,92,246,.1)}
+.overlay{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,4,16,.85)}
+.modal{background:var(--card);box-shadow:var(--lift);border-top:3px solid var(--acc)}
+.toast{background:#1a1739;border-color:var(--acc)}
+#dock{display:none}
+
+/* ===== موبایل: داک پایین + منوی تمام‌صفحه ===== */
+@media (max-width:900px){
+  #panelScreen .rail{position:fixed;inset:0 0 calc(78px + env(safe-area-inset-bottom)) 0;height:auto;max-width:none;z-index:60;flex-direction:column;
+    padding:calc(14px + env(safe-area-inset-top)) 12px 0;border:0;background:#0b0a20;visibility:hidden;opacity:0;transform:translateY(24px);transition:transform .2s,opacity .2s,visibility .2s}
+  body.nav-open #panelScreen .rail{visibility:visible;opacity:1;transform:none}
+  body.nav-open{overflow:hidden}
+  #panelScreen .brand,#panelScreen .rail-foot{display:flex}
+  .rail-foot{margin:0 0 10px}
+  #panelScreen .main-tabs{flex-direction:column;width:100%;gap:16px;overflow-y:auto;overflow-x:hidden;-webkit-mask-image:none;mask-image:none;scroll-snap-type:none}
+  #panelScreen .main-tabs .ng button{width:100%;max-width:none;min-width:0;min-height:78px}
+  #panelScreen .main-tabs .nl{white-space:normal;max-width:100%}
+  #dock{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:fixed;z-index:61;inset-inline:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:7px;
+    border-radius:24px;border:1px solid var(--line2);background:linear-gradient(180deg,#201d48,#131130);box-shadow:var(--lift)}
+  #dock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;border-radius:16px;background:none;color:var(--mut);font:inherit;font-size:10.5px}
+  #dock button.on{color:#fff;background:color-mix(in srgb,var(--acc) 24%,transparent)}
+  #dock .ni{width:22px;height:22px}
+  #dock button.on .ni{stroke:var(--acc)}
+  #dock .dm{margin-top:-24px;background:none!important}
+  #dock .dm i{display:grid;place-items:center;width:50px;height:50px;border-radius:18px;background:var(--grad);box-shadow:inset 0 1px 0 #fff8,0 5px 0 #33247a,0 10px 20px -6px #8b5cf6}
+  #dock .dm .ni{stroke:#08061a;width:26px;height:26px}
+  #dock em{position:absolute;top:0;inset-inline-start:52%;min-width:18px;line-height:18px;border-radius:9px;background:var(--coral);color:#fff;font:800 10px/18px inherit;font-style:normal}
+  #dock em:empty{display:none}
+  .main{padding:12px 12px 118px}
+  .topbar{flex-wrap:wrap;padding:12px;gap:10px}
+  #secIcon{width:42px;height:42px;border-radius:13px}
+  .topbar h2{font-size:18px}
+  .topbar p{font-size:11.5px}
+  .top-actions{width:100%;justify-content:flex-end}
+  .data-table-wrap{box-shadow:none;background:none}
+  .data-table-wrap tr{background:var(--card);box-shadow:var(--lift)}
+  body.nav-open #toasts{display:none}
+}
+@media (min-width:901px){
+  .stats,#viewHome .stats{display:flex;flex-wrap:wrap}
+  .stats>.stat-card{flex:1 1 200px}
+}
+.stat-card b{font-size:34px}.stat-card b.money{font-size:26px}
+.sx-box input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;flex:none;accent-color:#8b5cf6}
+.sx-box .sx-row label,.pv-card .sx-row label{display:inline-flex;flex-direction:row;align-items:center;gap:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="gateScreen" class="gate">
@@ -425,6 +569,12 @@ tbody tr:last-child td{border-bottom:0}
       <button type="button" id="tabUx"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span class="nl">رفتار</span></button>
       <button type="button" id="tabSurvey"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span class="nl">نظرسنجی</span></button>
       <button type="button" id="tabSess"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span class="nl">نشست‌ها</span></button>
+      <button type="button" id="tabModels"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span class="nl">مدل‌ها</span></button>
+      <button type="button" id="tabCopilot"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z"/></svg><span class="nl">دستیار مدیر</span></button>
+      <button type="button" id="tabFiles"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="nl">فایل‌ها</span></button>
+      <button type="button" id="tabNotices"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v3h4l8 5V6l-8 5z"/><path d="M19 9a5 5 0 0 1 0 7"/></svg><span class="nl">اطلاعیه‌ها</span></button>
+      <button type="button" id="tabDev"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><span class="nl">انتشار</span></button>
+      <button type="button" id="tabMonitor"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="nl">مانیتورینگ</span></button>
     </nav>
     <div class="rail-foot">
       <div class="live-pill"><span class="live-dot"></span><span id="lastUpdate">در حال اتصال…</span></div>
@@ -794,7 +944,83 @@ tbody tr:last-child td{border-bottom:0}
     <div id="learnHolder"><div class="loading">در حال بارگذاری...</div></div>
   </div>
 
-  </main>
+    <div id="viewModels" style="display:none">
+    <div class="tools-row"><button type="button" class="tk-mini" id="hubMReload">🔄 بروزرسانی</button></div>
+    <div class="sx-note">این تنظیمات روی مدل‌های متنی (چت) اثر دارد. مدل‌های تصویر و صدا مثل قبل کار می‌کنند. برای امنیت، اگر همه‌ی مدل‌ها خاموش شوند چت قطع نمی‌شود و زنجیره‌ی پیش‌فرض استفاده می‌شود.</div>
+    <div class="sx-box"><h3 class="sx-h">➕ افزودن مدل جدید (سازگار با OpenAI)</h3>
+      <div class="sx-grid">
+        <label>نام نمایشی<input id="hubNmName" maxlength="60"></label>
+        <label>شناسه‌ی مدل<input id="hubNmModel" dir="ltr" maxlength="120" placeholder="qwen/qwen3-32b"></label>
+        <label>آدرس ارائه‌دهنده<input id="hubNmBase" dir="ltr" maxlength="200" placeholder="https://api.example.com/v1"></label>
+        <label>نام متغیرِ کلید (نه خودِ کلید)<input id="hubNmKey" dir="ltr" maxlength="60" placeholder="EXAMPLE_API_KEY"></label>
+      </div>
+      <div class="sx-row"><button type="button" class="tk-mini" id="hubAddModel">افزودن</button></div></div>
+    <div id="hubModels"></div>
+  </div>
+
+  <div id="viewCopilot" style="display:none">
+    <div class="sx-box" id="agGate">
+      <h3 class="sx-h">🔐 ورود به دستیار مدیر</h3>
+      <label class="sx-full">آدرس Worker دستیار (فقط بار اول)<input id="agUrl" dir="ltr" maxlength="200" placeholder="https://suvreno-agent.NAME.workers.dev"></label>
+      <label class="sx-full">رمز دستیار<input id="agPass" type="password" autocomplete="off"></label>
+      <div class="sx-row"><button type="button" class="tk-mini" id="agEnter">ورود</button></div>
+      <div class="sx-note" id="agMsg"></div>
+    </div>
+    <div id="agBody" style="display:none">
+      <div class="sx-row"><button type="button" class="tk-mini" data-q="گزارش امروز">گزارش امروز</button><button type="button" class="tk-mini" data-q="گزارش این ماه">گزارش این ماه</button><button type="button" class="tk-mini" data-q="قیمت دلار امروز">قیمت دلار امروز</button><button type="button" class="tk-mini" data-q="کاربران پرمصرف کدام‌اند؟">کاربران پرمصرف کدام‌اند؟</button><button type="button" class="tk-mini" data-q="خطاهای اخیر را تحلیل کن">خطاهای اخیر را تحلیل کن</button><button type="button" class="tk-mini" id="agLock">🔒 قفل</button></div>
+      <div id="hubChat"></div>
+      <div class="sx-box"><textarea id="hubQ" rows="3" style="width:100%;box-sizing:border-box" maxlength="3000" placeholder="بگو چه کار کنم… مثلاً: به همه‌ی کاربرها خبر بده فردا بروزرسانی داریم"></textarea>
+        <div class="sx-row"><button type="button" class="tk-mini" id="hubSend">ارسال</button></div>
+        <div class="sx-note">هیچ کاری بدون اجازه‌ی تو اجرا نمی‌شود. آمار، تیکت‌ها و سفارش‌ها برای مدل هوش مصنوعی فرستاده می‌شود.</div></div>
+      <div class="sx-box"><h3 class="sx-h">📒 حافظه‌ی دستیار (خلاصه‌ی پروژه را اینجا بچسبان)</h3>
+        <textarea id="agNotes" rows="8" style="width:100%;box-sizing:border-box" maxlength="20000"></textarea>
+        <div class="sx-row"><button type="button" class="tk-mini" id="agNotesSave">💾 ذخیره‌ی حافظه</button></div>
+        <div class="sx-note">فقط ۱۲٬۰۰۰ حرف اول به دستیار داده می‌شود تا سهمیه زود تمام نشود. رمز و کلید اینجا ننویس.</div></div>
+    </div>
+  </div>
+
+  <div id="viewFiles" style="display:none">
+    <div class="sx-box">
+      <div class="sx-grid">
+        <label>نوع<select id="hubSrc"><option value="gallery">تصویرهای هوش مصنوعی</option><option value="tickets">فایل‌های آپلودی کاربران (تیکت)</option><option value="docs">سندهای ساخته‌شده</option></select></label>
+        <label>جست‌وجو (نام یا ایمیل)<input id="hubFq" maxlength="80"></label>
+        <label>قدیمی‌تر از<select id="hubOld"><option value="0">همه</option><option value="30">۳۰ روز</option><option value="90">۹۰ روز</option><option value="180">۱۸۰ روز</option></select></label>
+        <label>مرتب‌سازی<select id="hubSort"><option value="new">جدیدترین</option><option value="size">حجیم‌ترین</option></select></label>
+      </div>
+      <div class="sx-row"><button type="button" class="tk-mini" id="hubFGo">🔍 نمایش</button><button type="button" class="tk-mini" id="hubStore">📊 محاسبه‌ی فضای مصرفی</button></div>
+      <div class="sx-note" id="hubStoreOut"></div>
+      <div class="sx-note">طبق قولِ سایت به کاربرها («گفت‌وگو و تصویر فقط برای خودتان»)، محتوای تصویرهای شخصی اینجا نمایش داده نمی‌شود؛ فقط مشخصات و حذف. فایلِ تیکت‌ها را می‌توانی ببینی.</div>
+    </div>
+    <div id="hubFiles"></div>
+  </div>
+
+  <div id="viewNotices" style="display:none">
+    <div class="sx-box"><h3 class="sx-h">ساخت / ویرایش اطلاعیه</h3><input type="hidden" id="ntId">
+      <div class="sx-grid">
+        <label>عنوان<input id="ntTitle" maxlength="100"></label>
+        <label>نوع<select id="ntKind"><option value="news">خبر</option><option value="urgent">فوری و مهم</option><option value="update">بروزرسانی Suvreno</option><option value="banner">بنر</option></select></label>
+        <label>مخاطب<select id="ntAud"><option value="all">همه</option><option value="free">رایگان</option><option value="paid">همه‌ی پلن‌دارها</option><option value="p7">Start</option><option value="p14">Plus</option><option value="p30">Plus Moon</option><option value="pro">Pro</option></select></label>
+        <label>شروع (خالی = الان)<input id="ntFrom" type="datetime-local"></label>
+        <label>پایان (خالی = ۳۰ روز)<input id="ntTo" type="datetime-local"></label>
+        <label>لینک (اختیاری)<input id="ntLink" dir="ltr" placeholder="https://..."></label>
+      </div>
+      <label class="sx-full">متن<textarea id="ntBody" maxlength="1000"></textarea></label>
+      <div class="sx-row"><label><input type="checkbox" id="ntActive" checked> فعال</label><button type="button" class="tk-mini" id="ntSave">📣 انتشار</button><button type="button" class="tk-mini" id="ntNew">فرم جدید</button></div></div>
+    <div id="hubNotices"></div>
+  </div>
+
+  <div id="viewDev" style="display:none">
+    <div class="tools-row"><button type="button" class="tk-mini" id="hubDReload">🔄 بروزرسانی</button></div>
+    <div id="hubDev"></div>
+  </div>
+
+  <div id="viewMonitor" style="display:none">
+    <div class="tools-row"><button type="button" class="tk-mini" id="hubMonRun">🩺 بررسی همین الان</button></div>
+    <div class="sx-note">هر ۵ تا ۱۰ دقیقه خودکار بررسی می‌شود (اگر Cron روی Worker پلاس فعال باشد). بعد از دو شکست پشت‌سرهم با ntfy خبر می‌گیری.</div>
+    <div id="hubMon"></div>
+  </div>
+
+</main>
 </div>
 </div>
 
@@ -946,7 +1172,7 @@ function secAsk(sec, firstMsg) {
   });
 }
 /* پنجرهٔ رمز فقط برای کارهایی که خود ادمین زده می‌آید؛ بارگیری و بروزرسانی خودکار بی‌صدا رد می‌شود */
-const SEC_ASK_MODES = ["admin-user-ctl", "admin-user-block", "admin-sessions", "admin-session-revoke", "admin-card-decide", "admin-ctl-save", "admin-ctl-credit", "admin-ctl-restrict", "admin-discount-save", "admin-discount-delete"];
+const SEC_ASK_MODES = ["admin-user-ctl", "admin-user-block", "admin-sessions", "admin-session-revoke", "admin-card-decide", "admin-ctl-save", "admin-ctl-credit", "admin-ctl-restrict", "admin-discount-save", "admin-discount-delete", "admin-hub"];
 const callPlus = async (b, ms) => {
   const ask = b.ask === true || SEC_ASK_MODES.includes(b.mode);
   const base = Object.assign({ deviceId: adminDeviceId(), deviceLabel: adminDeviceLabel() }, b); delete base.ask;
@@ -3013,6 +3239,339 @@ $("seBody").addEventListener("click", async e => {
   const r = await callPlus({ mode: "admin-session-revoke", adminKey: savedKey(), sid: Number(b.dataset.serev), reason });
   if (r.ok) { toast("نشست بسته شد", "", { icon: "✅", ms: 2500 }); loadSess(); } else { b.disabled = false; toast("انجام نشد", r.message || "", { kind: "bad", icon: "⚠️" }); }
 });
+
+/* ================= مرکز مدیریت: ۶ بخش جدید ================= */
+const HUB_PLANS = [["free", "رایگان"], ["p7", "Start"], ["p14", "Plus"], ["p30", "Plus Moon"], ["pro", "Pro"]];
+const HUB_TABS = {
+  models: ["مدل‌ها", "مدل‌های هوش مصنوعی", "روشن/خاموش، اولویت، جایگزین، پلن و سقف مصرف", '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'],
+  copilot: ["دستیار مدیر", "دستیار هوش مصنوعی مدیر", "سؤال فارسی درباره‌ی درآمد، کاربران و خطاها", '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 8l1.2 2.8L16 12l-2.8 1.2L12 16l-1.2-2.8L8 12l2.8-1.2z"/>'],
+  files: ["فایل‌ها", "فایل‌ها و رسانه‌ها", "تصویرها، پیوست‌ها و حجم ذخیره‌سازی", '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+  notices: ["اطلاعیه‌ها", "محتوا و اطلاعیه‌ها", "خبر، بنر و پیام فوری داخل سایت", '<path d="M3 11v3h4l8 5V6l-8 5z"/><path d="M19 9a5 5 0 0 1 0 7"/>'],
+  dev: ["انتشار", "مرکز توسعه و انتشار", "GitHub، وضعیت Deploy و بازگشت نسخه", '<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/>'],
+  monitor: ["مانیتورینگ", "مانیتورینگ زیرساخت", "سلامت سرویس‌ها و تاریخچه‌ی قطعی", '<path d="M3 12h4l3-8 4 16 3-8h4"/>']
+};
+const hubCap = k => k[0].toUpperCase() + k.slice(1);
+const hubCall = (action, extra, ms) => callPlus(Object.assign({ mode: "admin-hub", action, adminKey: savedKey(), ask: true }, extra || {}), ms || 45000);
+const hubErr = r => toast("انجام نشد", r.message || "خطا", { kind: "bad", icon: "⚠️" });
+const hubOk = t => toast(t, "", { icon: "✅", ms: 2500 });
+const hubWhen = v => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleString("fa-IR", { dateStyle: "short", timeStyle: "short" }) : "—"; };
+const hubKB = n => n >= 1048576 ? faNum(Math.round(n / 104857.6) / 10) + " مگابایت" : faNum(Math.round(n / 1024)) + " کیلوبایت";
+const hubH = escapeHtml;
+const hubEmpty = t => '<div class="empty" style="padding:22px 0">' + t + '</div>';
+const hubLoading = id => { $(id).innerHTML = '<div class="loading">در حال بارگذاری...</div>'; };
+const hubFail = (id, r) => { $(id).innerHTML = hubEmpty(hubH(r.message || "خطا") + (r.error === "INVALID_REQUEST" || !r.ok && !r.error ? "<br>Worker پلاس جدید را Deploy کرده‌ای؟" : "")); };
+const hubOpts = (list, cur) => list.map(([v, t]) => '<option value="' + hubH(v) + '"' + (v === cur ? " selected" : "") + '>' + hubH(t) + '</option>').join("");
+
+/* ---- ۱) مدل‌ها ---- */
+let hubModels = [];
+async function hubLoadModels() {
+  hubLoading("hubModels");
+  const r = await hubCall("models");
+  if (!r.ok) return hubFail("hubModels", r);
+  hubModels = r.models;
+  const warn = !r.seen.main ? '<div class="order-warn" style="margin-bottom:12px">Worker اصلی هنوز خودش را معرفی نکرده. بعد از Deploy، یک پیام در سایت بفرست و دوباره «بروزرسانی» را بزن.</div>' : "";
+  const fbList = [["", "— بدون جایگزین —"]].concat(hubModels.filter(m => !m.pro).map(m => [m.id, m.name]));
+  $("hubModels").innerHTML = warn + hubModels.map((m, i) => {
+    const c = m.cfg || {};
+    return '<div class="pv-card" data-mid="' + i + '"><div class="sx-row" style="justify-content:space-between;margin-top:0"><b>' + (c.off ? "⚪" : "🟢") + " " + hubH(m.name) + '</b><span class="sx-note">' + hubH(m.pro ? "مدل Pro · " + m.provider : m.provider) + (m.on.length ? "" : " · ⚠️ کلید روی هیچ Worker نیست") + '</span></div>' +
+      '<div class="sx-note">امروز: ' + faNum(m.today.ok) + ' موفق، ' + faNum(m.today.err) + ' خطا · ۳۰ روز: ' + faNum(m.month.ok) + ' موفق، ' + faNum(m.month.err) + ' خطا' + (m.month.cost ? " · اعتبار مصرفی: " + faNum(m.month.cost) + " تومان" : "") + '</div>' +
+      '<div class="sx-box" style="margin:0;padding:0;border:0;background:none"><div class="sx-grid"><label>سقف پیام در روز (۰ = بدون سقف)<input type="number" min="0" data-f="limit" value="' + (c.limit || 0) + '"></label>' +
+      (m.pro ? "" : '<label>اولویت (عدد کمتر = جلوتر، ۰ = پیش‌فرض)<input type="number" min="0" data-f="order" value="' + (c.order || 0) + '"></label><label>مدل جایگزین هنگام خطا<select data-f="fallback">' + hubOpts(fbList.filter(x => x[0] !== m.id), c.fallback || "") + '</select></label>') +
+      '</div>' + (m.pro ? "" : '<div class="sx-row">پلن‌ها (هیچ‌کدام = همه): ' + HUB_PLANS.map(([k, t]) => '<label><input type="checkbox" data-plan="' + k + '"' + ((c.plans || []).includes(k) ? " checked" : "") + '> ' + t + '</label>').join("") + '</div>') +
+      '<div class="sx-row"><button type="button" class="tk-mini" data-m="save">💾 ذخیره</button><button type="button" class="tk-mini" data-m="toggle">' + (c.off ? "روشن کن" : "خاموش کن") + '</button>' + (m.custom ? '<button type="button" class="tk-mini" data-m="del">🗑 حذف</button>' : "") + '</div></div></div>';
+  }).join("");
+}
+$("hubModels").addEventListener("click", async e => {
+  const b = e.target.closest("[data-m]"); if (!b) return;
+  const card = b.closest("[data-mid]"), m = hubModels[Number(card.dataset.mid)];
+  let r;
+  if (b.dataset.m === "del") {
+    if (!await confirmBox({ title: "حذف مدل", text: m.name + " حذف شود؟", ok: "حذف", danger: true })) return;
+    r = await hubCall("model-delete", { id: m.id });
+  } else {
+    let settings;
+    if (b.dataset.m === "toggle") settings = { off: !m.cfg.off };
+    else {
+      settings = {};
+      card.querySelectorAll("[data-f]").forEach(x => { settings[x.dataset.f] = x.value; });
+      if (!m.pro) settings.plans = [...card.querySelectorAll("[data-plan]:checked")].map(x => x.dataset.plan);
+    }
+    r = await hubCall("model-save", { id: m.id, settings });
+  }
+  if (!r.ok) return hubErr(r);
+  hubOk("ذخیره شد (تا ۳۰ ثانیه اعمال می‌شود)"); hubLoadModels();
+});
+$("hubAddModel").addEventListener("click", async () => {
+  const custom = { name: $("hubNmName").value.trim(), model: $("hubNmModel").value.trim(), base: $("hubNmBase").value.trim(), keyVar: $("hubNmKey").value.trim() };
+  const r = await hubCall("model-save", { custom });
+  if (!r.ok) return hubErr(r);
+  ["hubNmName", "hubNmModel", "hubNmBase", "hubNmKey"].forEach(i => { $(i).value = ""; });
+  hubOk("مدل اضافه شد"); hubLoadModels();
+});
+
+/* ---- ۲) دستیار مدیر (Worker جدا روی حساب دوم) ---- */
+const hubHist = [];
+let hubBusy = false, hubSess = "", hubActions = [];
+const AGENT_KEY = "SUVRENO_AGENT_URL";
+const hubAgentUrl = () => { try { return localStorage.getItem(AGENT_KEY) || ""; } catch { return ""; } };
+const hubAgent = body => api(hubAgentUrl(), Object.assign({ adminToken: savedKey() }, body), 120000);
+function hubBubble(who, text) { const d = document.createElement("div"); d.className = "pv-card"; d.style.whiteSpace = "pre-wrap"; d.innerHTML = "<b>" + who + "</b>\n" + hubH(text); $("hubChat").appendChild(d); d.scrollIntoView({ block: "nearest" }); return d; }
+function hubGate(msg) {
+  const open = !!hubSess;
+  $("agGate").style.display = open ? "none" : "block";
+  $("agBody").style.display = open ? "block" : "none";
+  $("agUrl").value = hubAgentUrl();
+  $("agMsg").textContent = msg || "";
+}
+$("agEnter").addEventListener("click", async () => {
+  const url = $("agUrl").value.trim().replace(/\/*$/, "/");
+  if (!/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev\/$/i.test(url)) return hubGate("آدرس Worker دستیار را کامل بنویس (https://….workers.dev).");
+  try { localStorage.setItem(AGENT_KEY, url); } catch {}
+  const password = $("agPass").value; $("agPass").value = "";
+  $("agMsg").textContent = "در حال بررسی…";
+  const r = await hubAgent({ op: "login", password });
+  if (!r.ok) return hubGate(r.message || "ناموفق");
+  hubSess = r.session; hubGate();
+  const n = await hubCall("agent-notes");
+  if (n.ok) $("agNotes").value = n.text || "";
+});
+$("agLock").addEventListener("click", () => { hubSess = ""; $("hubChat").innerHTML = ""; hubHist.length = 0; hubGate("قفل شد."); });
+$("agNotesSave").addEventListener("click", async () => {
+  const r = await hubCall("agent-notes", { text: $("agNotes").value });
+  if (!r.ok) return hubErr(r);
+  hubOk("ذخیره شد");
+});
+
+const hubPlanName = k => (HUB_PLANS.find(x => x[0] === k) || [k, k])[1];
+const hubTime = v => v ? new Date(v).getTime() || 0 : 0;
+/* متن تأیید را خودِ پنل از روی پارامترها می‌سازد، نه از روی حرف مدل */
+const HUB_ACTIONS = {
+  notice: ["ارسال اطلاعیه برای کاربران", p => hubCall("notice-save", { notice: { title: p.title, body: p.body, audience: p.audience, kind: p.kind, link: p.link, starts_at: hubTime(p.starts_at), ends_at: hubTime(p.ends_at) } })],
+  notice_delete: ["حذف اطلاعیه", p => hubCall("notice-delete", { id: p.id })],
+  ticket_reply: ["پاسخ به تیکت", p => callMain({ mode: "admin-ticket-reply", adminKey: savedKey(), ticketId: p.ticketId, message: p.message, close: p.close === true })],
+  model_set: ["تغییر تنظیم مدل", p => { const settings = {}; ["off", "limit", "order", "fallback"].forEach(k => { if (k in p) settings[k] = p[k]; }); return hubCall("model-save", { id: p.id, settings }); }],
+  user_block: ["مسدود / آزاد کردن کاربر", p => callPlus({ mode: "admin-user-block", adminKey: savedKey(), email: p.email, block: p.block === true, note: p.note || "" })],
+  user_plan: ["فعال‌کردن پلن برای کاربر", p => hubUc(p.email, { action: "plan", plan: p.plan, days: p.days, extend: p.extend === true, reason: p.reason })],
+  user_credit: ["تغییر اعتبار کاربر", p => hubUc(p.email, { action: "credit-add", value: p.amount, reason: p.reason })],
+  cancel_plan: ["لغو پلن کاربر", p => hubUc(p.email, { action: "cancel-plan", reason: p.reason })],
+  order_decide: ["تأیید / رد پرداخت", p => callPlus({ mode: "admin-card-decide", adminKey: savedKey(), orderId: p.orderId, action: p.action === "approve" ? "approve" : "reject", note: p.note || "" })],
+  discount_save: ["ساخت تخفیف جدید", p => callPlus({ mode: "admin-discount-save", adminKey: savedKey(), code: p.code, kind: p.kind, percent: p.percent, plans: p.plans, title: p.title || "", banner: p.banner || "", startsAt: hubTime(p.startsAt), endsAt: hubTime(p.endsAt), active: p.active !== false, auto: false, isNew: true })],
+  discount_delete: ["حذف تخفیف", p => callPlus({ mode: "admin-discount-delete", adminKey: savedKey(), code: p.code })],
+  budget: ["تغییر بودجه و هشدار", p => callPlus(Object.assign({ mode: "admin-ctl-save", adminKey: savedKey() }, p.dailyBudget != null ? { dailyBudget: p.dailyBudget } : {}, p.lowDays != null ? { lowDays: p.lowDays } : {}))],
+  survey: ["ارسال نظرسنجی", p => callPlus({ mode: "admin-survey-send", adminKey: savedKey(), email: p.email })],
+  health_check: ["بررسی سلامت سرویس‌ها", () => hubCall("health", { run: true })],
+  remember: ["ذخیره در حافظه‌ی دستیار", p => hubCall("agent-notes", { text: String(p.text || ""), append: true })]
+};
+const hubUc = (email, body) => callPlus(Object.assign({ mode: "admin-user-ctl", adminKey: savedKey(), email, ask: true }, body));
+const hubFa = { title: "عنوان", body: "متن", audience: "مخاطب", kind: "نوع", starts_at: "شروع", ends_at: "پایان", link: "لینک", id: "شناسه", ticketId: "تیکت", message: "پیام", close: "بستن تیکت", off: "خاموش", limit: "سقف روزانه", order: "اولویت", fallback: "جایگزین", email: "ایمیل", block: "مسدود", note: "توضیح", plan: "پلن", days: "روز", extend: "تمدید", reason: "دلیل", amount: "مبلغ (تومان)", orderId: "سفارش", action: "تصمیم", code: "کد", percent: "درصد", plans: "پلن‌ها", title_: "عنوان", banner: "بنر", startsAt: "شروع", endsAt: "پایان", active: "فعال", dailyBudget: "بودجه‌ی روزانه", lowDays: "هشدار (روز)", text: "متن" };
+const hubDesc = a => Object.entries(a.params).map(([k, v]) => (hubFa[k] || k) + ": " + (k === "plan" ? hubPlanName(v) : typeof v === "boolean" ? (v ? "بله" : "خیر") : Array.isArray(v) ? v.map(hubPlanName).join("، ") : String(v))).join("\n") || "—";
+
+async function hubAsk(text) {
+  if (hubBusy || !text) return;
+  hubBusy = true; $("hubQ").value = "";
+  hubBubble("شما", text);
+  const w = hubBubble("دستیار", "در حال بررسی…");
+  const r = await hubAgent({ op: "chat", session: hubSess, text, history: hubHist });
+  w.remove(); hubBusy = false;
+  if (!r.ok) { if (r.error === "LOCKED") { hubSess = ""; return hubGate(r.message); } return hubErr(r); }
+  const d = hubBubble("دستیار", r.text || "");
+  hubHist.push({ role: "user", content: text }, { role: "assistant", content: r.text || "" });
+  hubHist.splice(0, hubHist.length - 6);
+  if (r.sources && r.sources.length) d.insertAdjacentHTML("beforeend", '\n<div class="sx-note">منابع: ' + r.sources.map(s => hubLink(s.url, s.title || s.url)).join(" · ") + '</div>');
+  (r.actions || []).forEach(a => {
+    if (!Object.prototype.hasOwnProperty.call(HUB_ACTIONS, a.type)) return;
+    const i = hubActions.push(a) - 1;
+    d.insertAdjacentHTML("beforeend", '<div class="order-warn" style="margin-top:10px"><b>' + HUB_ACTIONS[a.type][0] + '</b>\n' + hubH(hubDesc(a)) + '\n<button type="button" class="tk-mini" data-run="' + i + '">✅ اجازه می‌دهم، اجرا کن</button></div>');
+  });
+}
+$("hubSend").addEventListener("click", () => hubAsk($("hubQ").value.trim()));
+$("viewCopilot").addEventListener("click", async e => {
+  const q = e.target.closest("[data-q]"); if (q) return hubAsk(q.dataset.q);
+  const b = e.target.closest("[data-run]"); if (!b) return;
+  const a = hubActions[Number(b.dataset.run)];
+  if (!a || b.disabled) return;
+  if (!await confirmBox({ title: HUB_ACTIONS[a.type][0], text: hubDesc(a), ok: "اجرا کن" })) return;
+  b.disabled = true;
+  const r = await HUB_ACTIONS[a.type][1](a.params);
+  if (!r || !r.ok) { b.disabled = false; return hubErr(r || {}); }
+  b.textContent = "✔️ انجام شد"; hubHist.push({ role: "user", content: "(سیستم: «" + HUB_ACTIONS[a.type][0] + "» اجرا شد)" }); hubOk("انجام شد");
+});
+
+/* ---- ۳) فایل‌ها ---- */
+let hubFiles = [], hubNext = null;
+async function hubLoadFiles(more) {
+  if (!more) { hubFiles = []; hubNext = 0; hubLoading("hubFiles"); }
+  const src = $("hubSrc").value;
+  const r = await hubCall("files", { source: src, q: $("hubFq").value.trim(), olderDays: Number($("hubOld").value), sort: $("hubSort").value, offset: hubNext || 0 });
+  if (!r.ok) return hubFail("hubFiles", r);
+  hubFiles = hubFiles.concat(r.files.map(f => Object.assign(f, { src }))); hubNext = r.next;
+  if ($("hubSort").value === "size") hubFiles.sort((a, b) => b.size - a.size);
+  $("hubFiles").innerHTML = (hubFiles.length ? hubFiles.map((f, i) => '<div class="pv-card" data-fid="' + i + '"><b>' + hubH(f.kind || "فایل") + '</b><div class="sx-note">' + hubH(f.uname || "") + ' · <span class="ltr">' + hubH(f.email || "—") + '</span><br>' + hubKB(f.size || 0) + ' · ' + hubWhen(f.created_at) + (f.model ? " · " + hubH(f.model) : "") + '</div><div class="sx-row">' + (src === "tickets" ? '<button type="button" class="tk-mini" data-fa="view">👁 مشاهده</button>' : "") + '<button type="button" class="tk-mini" data-fa="del">🗑 حذف</button></div></div>').join("") : hubEmpty("فایلی نیست")) +
+    (hubNext ? '<button type="button" class="tk-mini" data-fa="more">نمایش بیشتر</button>' : "");
+}
+$("hubFiles").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fa]"); if (!b) return;
+  if (b.dataset.fa === "more") return hubLoadFiles(true);
+  const card = b.closest("[data-fid]"), f = hubFiles[Number(card.dataset.fid)];
+  if (b.dataset.fa === "view") {
+    const r = await hubCall("file-preview", { id: f.id });
+    if (!r.ok) return hubErr(r);
+    const src = String(r.data).startsWith("data:") ? r.data : "data:" + (r.type || "application/octet-stream") + ";base64," + r.data;
+    openModal('<h3 class="m-title">' + hubH(r.name || "فایل") + '</h3>' + (/^image\//.test(r.type || "") ? '<img alt="" style="max-width:100%;border-radius:10px" src="' + hubH(src) + '">' : "") + '<p class="m-text"><a class="tk-mini" download="' + hubH(r.name || "file") + '" href="' + hubH(src) + '">⬇️ دانلود</a></p>');
+    return;
+  }
+  if (!await confirmBox({ title: "حذف فایل", text: "این فایل برای همیشه حذف می‌شود و قابل برگشت نیست.", ok: "حذف", danger: true })) return;
+  const r = await hubCall("file-delete", { source: f.src, id: f.id });
+  if (!r.ok) return hubErr(r);
+  card.remove(); hubOk("حذف شد");
+});
+$("hubFGo").addEventListener("click", () => hubLoadFiles());
+$("hubStore").addEventListener("click", async () => {
+  let off = 0, bytes = 0, r;
+  do {
+    r = await hubCall("storage", { offset: off });
+    if (!r.ok) return hubErr(r);
+    bytes += r.bytes; off = r.next;
+    $("hubStoreOut").textContent = "تصویرهای گالری: " + faNum(r.gallery) + " (" + hubKB(bytes) + (off ? "، در حال محاسبه…" : "") + ") · پیوست تیکت: " + faNum(r.tickets) + " · سند: " + faNum(r.docs.c) + " (" + hubKB(r.docs.s || 0) + ")";
+  } while (off);
+});
+
+/* ---- ۴) اطلاعیه‌ها ---- */
+let hubNotes = [];
+const hubKinds = { news: "📰 خبر", urgent: "🚨 فوری و مهم", update: "🆕 بروزرسانی Suvreno", banner: "🖼 بنر" };
+const hubLocal = ms => ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
+function hubFill(n) {
+  $("ntId").value = n.id || ""; $("ntTitle").value = n.title || ""; $("ntBody").value = n.body || ""; $("ntKind").value = n.kind || "news"; $("ntAud").value = n.audience || "all";
+  $("ntFrom").value = hubLocal(n.starts_at); $("ntTo").value = hubLocal(n.ends_at); $("ntLink").value = n.link || ""; $("ntActive").checked = n.active !== 0;
+}
+async function hubLoadNotices() {
+  hubLoading("hubNotices");
+  const r = await hubCall("notices");
+  if (!r.ok) return hubFail("hubNotices", r);
+  hubNotes = r.notices;
+  $("hubNotices").innerHTML = hubNotes.length ? hubNotes.map((n, i) => {
+    const st = !n.active ? "⚪ خاموش" : n.ends_at <= Date.now() ? "⌛ تمام‌شده" : n.starts_at > Date.now() ? "🕒 زمان‌بندی‌شده" : "🟢 در حال نمایش";
+    return '<div class="pv-card" data-nid="' + i + '"><b>' + hubKinds[n.kind] + " — " + hubH(n.title) + '</b><div class="sx-note">' + st + ' · مخاطب: ' + hubH($("ntAud").querySelector('[value="' + n.audience + '"]')?.textContent || n.audience) + ' · ' + hubWhen(n.starts_at) + ' تا ' + hubWhen(n.ends_at) + '<br>' + hubH(n.body) + '</div><div class="sx-row"><button type="button" class="tk-mini" data-na="edit">✏️ ویرایش</button><button type="button" class="tk-mini" data-na="del">🗑 حذف</button></div></div>';
+  }).join("") : hubEmpty("اطلاعیه‌ای نساخته‌ای");
+}
+$("hubNotices").addEventListener("click", async e => {
+  const b = e.target.closest("[data-na]"); if (!b) return;
+  const n = hubNotes[Number(b.closest("[data-nid]").dataset.nid)];
+  if (b.dataset.na === "edit") { hubFill(n); $("ntTitle").scrollIntoView({ block: "center" }); return; }
+  if (!await confirmBox({ title: "حذف اطلاعیه", text: n.title, ok: "حذف", danger: true })) return;
+  const r = await hubCall("notice-delete", { id: n.id });
+  if (!r.ok) return hubErr(r);
+  hubLoadNotices();
+});
+$("ntSave").addEventListener("click", async () => {
+  const ms = v => v ? new Date(v).getTime() : 0;
+  const notice = { id: $("ntId").value, title: $("ntTitle").value.trim(), body: $("ntBody").value.trim(), kind: $("ntKind").value, audience: $("ntAud").value, starts_at: ms($("ntFrom").value), ends_at: ms($("ntTo").value), link: $("ntLink").value.trim(), active: $("ntActive").checked };
+  const r = await hubCall("notice-save", { notice });
+  if (!r.ok) return hubErr(r);
+  hubFill({}); hubOk("اطلاعیه ذخیره شد"); hubLoadNotices();
+});
+$("ntNew").addEventListener("click", () => hubFill({}));
+
+/* ---- ۵) انتشار ---- */
+let hubWorkers = [];
+const hubResult = x => x.status !== "completed" ? "⏳ در حال انجام" : x.result === "success" ? "✅ موفق" : x.result === "failure" ? "❌ ناموفق" : "⚪ " + hubH(x.result || "");
+const hubLink = (u, t) => /^https:\/\//.test(u || "") ? '<a href="' + hubH(u) + '" target="_blank" rel="noopener noreferrer">' + hubH(t) + '</a>' : hubH(t);
+async function hubLoadDev() {
+  hubLoading("hubDev");
+  const r = await hubCall("dev", {}, 60000);
+  if (!r.ok) return hubFail("hubDev", r);
+  hubWorkers = r.workers;
+  let h = "";
+  if (!r.ghReady) h += '<div class="order-warn" style="margin-bottom:12px">GitHub وصل نیست: روی Worker پلاس متغیر GITHUB_REPO را بساز (و برای مخزن خصوصی GITHUB_TOKEN).</div>';
+  if (!r.cfReady) h += '<div class="order-warn" style="margin-bottom:12px">Deploy و بازگشت نسخه وصل نیست: CF_ACCOUNT_ID و CF_API_TOKEN را روی Worker پلاس بساز.</div>';
+  h += r.repos.map(o => {
+    if (o.error) return '<div class="pv-card"><b>' + hubH(o.repo) + '</b><div class="sx-note">❌ ' + hubH(o.error) + '</div></div>';
+    const last = o.runs[0], fails = o.runs.filter(x => x.result === "failure");
+    return '<div class="pv-card"><b>📦 ' + hubH(o.repo) + '</b><div class="sx-note">آخرین نسخه: ' + (o.release ? hubLink(o.release.url, o.release.tag) : o.commits[0] ? hubLink(o.commits[0].url, o.commits[0].sha) : "—") +
+      '<br>آخرین بروزرسانی: ' + hubWhen(o.commits[0]?.at) + '<br>آخرین انتشار: ' + (last ? hubResult(last) + " · " + hubWhen(last.at) : "اطلاعی نیست" + (o.runsError ? " (" + hubH(o.runsError) + ")" : "")) + '</div>' +
+      (fails.length ? '<div class="order-warn">خطاهای انتشار: ' + fails.map(x => hubLink(x.url, x.name + " " + x.sha + " — دیدن لاگ")).join("، ") + '</div>' : "") +
+      '<div class="sx-note"><b>تاریخچه</b><br>' + o.commits.map(c => hubLink(c.url, c.sha) + " · " + hubWhen(c.at) + " · " + hubH(c.msg)).join("<br>") + '</div></div>';
+  }).join("");
+  h += r.workers.map((w, i) => '<div class="pv-card"><b>⚙️ Worker: ' + hubH(w.name) + '</b>' + (w.error ? '<div class="sx-note">❌ ' + hubH(w.error) + '</div>' : w.deployments.map((d, j) => '<div class="sx-row" style="justify-content:space-between"><span class="sx-note">' + (j === 0 ? "🟢 فعال · " : "") + hubWhen(d.at) + " · " + hubH(d.source || "") + " · " + hubH((d.versions[0] || "").slice(0, 8)) + (d.message ? " · " + hubH(d.message) : "") + '</span>' + (j && d.versions.length === 1 && d.versions[0] !== w.deployments[0].versions[0] ? '<button type="button" class="tk-mini" data-rb="' + i + ':' + j + '">↩️ برگشت به این</button>' : "") + '</div>').join("")) + '</div>').join("");
+  $("hubDev").innerHTML = h || hubEmpty("چیزی برای نمایش نیست");
+}
+$("hubDev").addEventListener("click", async e => {
+  const b = e.target.closest("[data-rb]"); if (!b) return;
+  const [i, j] = b.dataset.rb.split(":").map(Number), w = hubWorkers[i], d = w.deployments[j];
+  if (!await confirmBox({ title: "بازگشت به نسخه‌ی قبلی", text: "Worker «" + w.name + "» به نسخه‌ی " + hubWhen(d.at) + " برمی‌گردد.", warn: "کاربرها بلافاصله نسخه‌ی قدیمی را می‌گیرند. داده‌های پایگاه داده برنمی‌گردد.", ok: "برگرد", danger: true })) return;
+  const r = await hubCall("dev-rollback", { worker: w.name, version: d.versions[0] });
+  if (!r.ok) return hubErr(r);
+  hubOk("برگشت انجام شد"); hubLoadDev();
+});
+
+/* ---- ۶) مانیتورینگ ---- */
+async function hubLoadMonitor(run) {
+  hubLoading("hubMon");
+  const r = await hubCall("health", { run: !!run }, 60000);
+  if (!r.ok) return hubFail("hubMon", r);
+  const h = r.health;
+  let out = h ? '<p class="sx-note">آخرین بررسی: ' + hubWhen(h.at) + '</p><div class="stats">' + h.services.map(s => '<div class="stat-card"><b>' + (s.ok ? "🟢" : "🔴") + " " + faNum(s.ms) + ' ms</b><span>' + hubH(s.name) + (s.note ? "<br>" + hubH(s.note) : "") + '</span></div>').join("") + '</div>' : hubEmpty("هنوز بررسی نشده؛ «بررسی همین الان» را بزن.");
+  out += '<div class="pv-card"><b>تاریخچه‌ی قطعی‌ها</b>' + (r.incidents.length ? r.incidents.map(x => '<div class="sx-note">' + (x.ended_at ? "✅" : "🔴") + " " + hubH(x.svc) + " · از " + hubWhen(x.started_at) + (x.ended_at ? " تا " + hubWhen(x.ended_at) : " (هنوز ادامه دارد)") + " · " + hubH(x.detail || "") + '</div>').join("") : hubEmpty("قطعی ثبت نشده 🎉")) + '</div>';
+  $("hubMon").innerHTML = out;
+}
+$("hubMonRun").addEventListener("click", () => hubLoadMonitor(true));
+$("hubMReload").addEventListener("click", () => hubLoadModels());
+$("hubDReload").addEventListener("click", () => hubLoadDev());
+
+/* ---- ثبت تب‌ها ---- */
+Object.keys(HUB_TABS).forEach(k => {
+  TABMAP[k] = ["tab" + hubCap(k), "view" + hubCap(k)];
+  SECTION_META[k] = [HUB_TABS[k][1], HUB_TABS[k][2]];
+  $("tab" + hubCap(k)).addEventListener("click", () => goTab(k));
+});
+Object.assign(TAB_HOOKS, { copilot: () => hubGate(), models: hubLoadModels, files: () => hubLoadFiles(), notices: hubLoadNotices, dev: hubLoadDev, monitor: () => hubLoadMonitor(false) });
+
+(function skin() {
+  const nav = document.querySelector(".main-tabs"), bar = document.querySelector(".topbar");
+  const groups = [
+    ["داشبورد", "#22d3ee", "Home Stats Monitor"],
+    ["فروش و درآمد", "#ffb020", "Orders Subs Disc Survey"],
+    ["کاربران و پشتیبانی", "#ff5c8a", "Users Tickets Feedback Voice Sess Ux"],
+    ["هوش مصنوعی", "#a78bfa", "Copilot Models Agent Learn Free Bots"],
+    ["محتوا و سیستم", "#42f5a7", "Notices Files Ctl Err Dev"]
+  ];
+  groups.forEach(([title, color, ids]) => {
+    const g = document.createElement("div"), h = document.createElement("h6"), grid = document.createElement("div");
+    g.className = "ng"; g.style.setProperty("--c", color); h.textContent = title;
+    ids.split(" ").forEach(id => { const b = $("tab" + id); if (b) grid.appendChild(b); });
+    g.append(h, grid); nav.appendChild(g);
+  });
+
+  const icon = document.createElement("span"); icon.id = "secIcon"; bar.prepend(icon);
+
+  const svg = d => '<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>";
+  const dock = document.createElement("div"); dock.id = "dock";
+  const item = (id, key, label) => '<button type="button" data-go="' + key + '">' + $(id).querySelector("svg").outerHTML + "<span>" + label + '</span><em data-badge="' + key + '"></em></button>';
+  dock.innerHTML = item("tabHome", "home", "خانه") + item("tabOrders", "orders", "پرداخت") +
+    '<button type="button" class="dm" id="dockMenu" aria-label="همه‌ی بخش‌ها"><i>' + svg('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>') + "</i><span>همه</span></button>" +
+    item("tabTickets", "tickets", "تیکت") + item("tabUsers", "users", "کاربران");
+  $("panelScreen").appendChild(dock);
+
+  const close = () => document.body.classList.remove("nav-open");
+  $("dockMenu").addEventListener("click", () => document.body.classList.toggle("nav-open"));
+  dock.addEventListener("click", e => { if (e.target.closest("[data-go]")) close(); });
+  nav.addEventListener("click", e => { if (e.target.closest("button")) close(); });
+
+  const sync = () => {
+    const a = nav.querySelector("button.active"); if (!a) return;
+    document.body.style.setProperty("--acc", a.closest(".ng").style.getPropertyValue("--c"));
+    icon.innerHTML = a.querySelector("svg").outerHTML;
+    dock.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("on", a.id.toLowerCase() === "tab" + b.dataset.go));
+  };
+  const badges = () => ["orders", "tickets"].forEach(k => {
+    const s = $(k + "Badge"), em = dock.querySelector('[data-badge="' + k + '"]');
+    em.textContent = s.style.display === "none" ? "" : s.textContent;
+  });
+  new MutationObserver(sync).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  const mo = new MutationObserver(badges);
+  ["ordersBadge", "ticketsBadge"].forEach(id => mo.observe($(id), { attributes: true, childList: true, characterData: true, subtree: true }));
+  sync(); badges();
+})();
 
 (function init() {
   const saved = savedKey();
