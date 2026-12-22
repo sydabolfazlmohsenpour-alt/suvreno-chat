@@ -2249,6 +2249,8 @@ function packCard(K) {
           b.innerHTML = '<span class="lv-ic">🧠</span><span class="lv-w"><span class="lv-n"></span><span class="lv-s"></span></span><span class="lv-ch">▾</span>';
           plus.after(b); b.addEventListener("click", lvSheet);
         }
+        /* ظاهر کشیده‌ی دکمه‌ی مدل، فقط برای پلن رایگان (استایل در theme.css) */
+        b.classList.toggle("am-free", !pm && !isPlus() && !lvPaidBase());
         if (pm) {
           b.querySelector(".lv-n").textContent = pm.name; b.querySelector(".lv-s").textContent = "Pro"; b.classList.add("on"); b.title = t("مدل پاسخ‌دهی: ", "Answer model: ") + pm.name;
           return;

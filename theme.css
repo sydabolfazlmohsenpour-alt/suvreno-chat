@@ -922,6 +922,13 @@ html body .composer.am-open .lv-btn.lv-btn .lv-w{min-width:0;overflow:hidden;dir
 html body .composer.am-open .lv-btn.lv-btn .lv-n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body .composer.am-open .lv-btn.lv-btn :is(.lv-ic,.lv-s,.lv-ch){flex:none}
 @media (max-width:370px){html body .composer.am-open .lv-btn.lv-btn :is(.lv-s,.lv-ic){display:none}}
+/* ===== دکمه‌ی انتخاب مدل: فقط پلن رایگان (کلاس am-free را plus.js می‌گذارد) ===== */
+html body .composer.am-open .lv-btn.lv-btn.am-free{min-width:min(150px,calc(100% - 162px));justify-content:space-between;gap:8px}
+html body .composer.am-open .lv-btn.lv-btn.am-free .lv-w{direction:inherit;justify-content:flex-start}
+html body .composer.am-open .lv-btn.lv-btn.am-free .lv-ic{display:inline-block;width:20px;height:20px;font-size:0;background:linear-gradient(135deg,#1e9bff 30%,#c05ad8);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5a3 3 0 0 0-5.6-1.2A3 3 0 0 0 4 8a4 4 0 0 0-.5 7A3.5 3.5 0 0 0 8 20a3 3 0 0 0 4-1.5A3 3 0 0 0 16 20a3.500 3.500 0 0 0 4.500-5A4 4 0 0 0 20 8a3 3 0 0 0-2.400-4.200A3 3 0 0 0 12 5v13.500'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5a3 3 0 0 0-5.6-1.2A3 3 0 0 0 4 8a4 4 0 0 0-.5 7A3.5 3.5 0 0 0 8 20a3 3 0 0 0 4-1.5A3 3 0 0 0 16 20a3.500 3.500 0 0 0 4.500-5A4 4 0 0 0 20 8a3 3 0 0 0-2.400-4.200A3 3 0 0 0 12 5v13.500'/%3E%3C/svg%3E") center/contain no-repeat}
+html body .composer.am-open .lv-btn.lv-btn.am-free .lv-ic>*{display:none}
+html body .composer.am-open .lv-btn.lv-btn.am-free .lv-s{display:inline}
+@media (max-width:339px){html body .composer.am-open .lv-btn.lv-btn.am-free :is(.lv-s,.lv-ic){display:none}}
 html body .bubble.am-image-work-bubble .am-art{margin-top:14px}
 
 /* ===== کادر تصویر: حرکت‌های نمایشی لوگو (فقط transform) و حذف فیلترهای سنگینِ لگ‌ساز ===== */
