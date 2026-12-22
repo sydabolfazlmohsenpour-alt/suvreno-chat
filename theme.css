@@ -901,3 +901,97 @@ html .edit-status .am-image-work-bubble.am-fading{opacity:0;transform:scale(.95)
 html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-orbit,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-deck::before,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-scan{display:none;}
 html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-ring,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-deck{box-shadow:none;}
 @media (prefers-reduced-motion:reduce){html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art *,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art *::before,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art *::after,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label::after{animation:none !important;}html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog i{transition:none !important;}}
+
+/* ===== کادر ساخت تصویر: فقط transform و opacity متحرک‌اند ===== */
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{width:min(92vw,420px);padding:18px 14px 14px;border-radius:30px;height:auto;min-height:0;aspect-ratio:auto;overflow:hidden;background:radial-gradient(70% 45% at 50% 62%,rgba(40,90,255,.35),transparent 70%),linear-gradient(160deg,#0b0f36,#07081f 55%,#160a35);box-shadow:inset 0 0 26px rgba(60,120,255,.35),0 0 24px rgba(160,70,255,.35)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art{position:relative}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 22%,#9fdcff,transparent),radial-gradient(1px 1px at 84% 14%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 55%,#e49bff,transparent),radial-gradient(1px 1px at 22% 68%,#fff,transparent),radial-gradient(1px 1px at 68% 30%,#9fdcff,transparent);animation:amTw 2.4s ease-in-out infinite alternate}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art::after{content:"";position:absolute;left:28%;right:28%;bottom:8%;height:42%;pointer-events:none;background:linear-gradient(0deg,rgba(70,170,255,.45),transparent);clip-path:polygon(22% 100%,78% 100%,100% 0,0 0);animation:amTw 1.8s ease-in-out infinite alternate}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-deck{box-shadow:0 0 0 7px rgba(70,100,255,.16),0 0 0 9px rgba(130,90,255,.55),0 0 0 19px rgba(70,100,255,.08),0 0 0 20px rgba(80,170,255,.4),0 8px 30px 6px rgba(60,120,255,.7)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob img{animation:amFloat 3.6s ease-in-out infinite;will-change:transform;filter:drop-shadow(0 0 18px rgba(130,90,255,.75))}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label{box-sizing:border-box;width:92%;text-align:center;padding:12px 14px;border-radius:99px;border:1px solid rgba(90,150,255,.55);background:rgba(16,24,80,.65);box-shadow:inset 0 0 14px rgba(70,130,255,.3)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-pct{order:4;font-size:12px;opacity:.75;margin-top:6px}
+@keyframes amFloat{0%,100%{transform:translateY(3px) rotate(-3deg)}50%{transform:translateY(-7px) rotate(4deg) scale(1.04)}}
+@keyframes amTw{from{opacity:.35}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob img,html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art::before,html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art::after{animation:none}}
+
+/* دکمه‌ی انتخاب مدل جمع می‌شود تا «+» به ردیف بعد نیفتد (plus.js برای آن min-width:150px گذاشته) */
+html body .composer.am-open .lv-btn.lv-btn{flex:0 1 auto;min-width:0;max-width:calc(100% - 162px);overflow:hidden;white-space:nowrap}
+html body .composer.am-open .lv-btn.lv-btn{gap:7px;padding-inline:12px}
+html body .composer.am-open .lv-btn.lv-btn .lv-w{min-width:0;overflow:hidden;direction:ltr}
+html body .composer.am-open .lv-btn.lv-btn .lv-n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .composer.am-open .lv-btn.lv-btn :is(.lv-ic,.lv-s,.lv-ch){flex:none}
+@media (max-width:370px){html body .composer.am-open .lv-btn.lv-btn :is(.lv-s,.lv-ic){display:none}}
+html body .bubble.am-image-work-bubble .am-art{margin-top:14px}
+
+/* ===== کادر تصویر: حرکت‌های نمایشی لوگو (فقط transform) و حذف فیلترهای سنگینِ لگ‌ساز ===== */
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob{filter:none;perspective:600px}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(closest-side,rgba(130,90,255,.45),transparent)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob img{position:relative;filter:none}
+@media (prefers-reduced-motion:no-preference){
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob img{animation:amShow 7s ease-in-out infinite;will-change:transform}
+}
+@keyframes amShow{
+  0%{transform:translateY(0) rotateY(0deg) rotate(0deg) scale(1)}
+  6%{transform:translateY(0) rotateY(0deg) rotate(0deg) scale(1.14)}
+  12%{transform:translateY(0) rotateY(0deg) rotate(0deg) scale(.94)}
+  24%{transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1.1)}
+  30%{transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1)}
+  36%{transform:translateY(-16%) rotateY(360deg) rotate(0deg) scale(.94,1.1)}
+  42%{transform:translateY(3%) rotateY(360deg) rotate(0deg) scale(1.14,.86)}
+  47%{transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1)}
+  53%{transform:translateY(0) rotateY(360deg) rotate(-14deg) scale(1)}
+  58%{transform:translateY(0) rotateY(360deg) rotate(12deg) scale(1)}
+  63%{transform:translateY(0) rotateY(360deg) rotate(-7deg) scale(1)}
+  68%{transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1)}
+  78%{transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1.18)}
+  90%{transform:translateY(0) rotateY(360deg) rotate(220deg) scale(1.08)}
+  100%{transform:translateY(0) rotateY(360deg) rotate(360deg) scale(1)}
+}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble :is(.am-image-work-label,.am-pct,.am-tag){color:#fff !important}
+
+/* متن وضعیت در یک خط و جدا از سکوی زیر لوگو */
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label{margin-top:14px;width:100%;padding:10px 8px;font-size:calc(12.5px * var(--fs,1))}
+
+/* ===== کادر ساخت و ویرایش تصویر (نسخه‌ی صحنه) ===== */
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{position:relative;isolation:isolate}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-art{position:relative;width:100%;height:262px;margin:0;flex:none;direction:ltr}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-art::after{content:none}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-art .am-blob{position:absolute;inset:auto;left:calc(50% - 74px);top:22px;width:148px;height:148px;margin:0;z-index:3}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-art .am-blob img{width:100%;height:100%;object-fit:contain}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-disc{position:absolute;left:50%;border-radius:50%;border:2px solid #6f7bff;background:radial-gradient(closest-side,#bfe9ff 0,#3b5bff 14%,#171a5c 45%,#0d0f38 100%);box-shadow:0 7px 0 #1b1e66,0 9px 0 rgba(190,90,255,.75),0 0 16px rgba(90,120,255,.55)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .d3{width:92%;height:58px;margin-left:-46%;top:198px;opacity:.55}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .d2{width:74%;height:46px;margin-left:-37%;top:196px}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .d1{width:52%;height:30px;margin-left:-26%;top:196px;border-color:#7fe3ff}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-rays{position:absolute;left:24%;right:24%;top:70px;height:142px;background:repeating-linear-gradient(90deg,transparent 0 13px,rgba(110,190,255,.5) 13px 14px,transparent 14px 29px);-webkit-mask:linear-gradient(0deg,#000,transparent);mask:linear-gradient(0deg,#000,transparent)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-orbit{position:absolute;left:5%;width:90%;height:92px;top:50px;transform:rotate(-9deg);border:1.5px solid rgba(70,190,255,.85);border-bottom-color:#ff5fb0;border-radius:50%;box-shadow:0 0 12px rgba(80,160,255,.55),inset 0 0 12px rgba(150,90,255,.35)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .o2{left:11%;width:78%;height:66px;top:66px;transform:rotate(8deg);border-color:rgba(170,100,255,.7);border-top-color:#59d8ff}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-orbit b{position:absolute;left:12%;bottom:8%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px #59d8ff}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .o2 b{left:auto;right:10%;bottom:auto;top:10%;box-shadow:0 0 10px 3px #ff5fd0}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-glint{position:absolute;width:64px;height:64px;pointer-events:none;border:3px solid transparent}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .g1{left:3px;top:3px;border-top-color:#8ff0ff;border-left-color:#8ff0ff;border-top-left-radius:27px;filter:drop-shadow(0 0 6px #35c8ff)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .g2{right:3px;bottom:3px;border-bottom-color:#ff9be0;border-right-color:#ff9be0;border-bottom-right-radius:27px;filter:drop-shadow(0 0 6px #ff4fb8)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label{margin-top:4px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(12px * var(--fs,1))}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-frame{position:absolute;left:12%;right:12%;top:30px;bottom:18px;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#2a1350,#141a55);box-shadow:0 0 0 1px rgba(255,120,210,.6),0 0 26px rgba(200,70,220,.45)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-photo{width:100%;height:100%;object-fit:cover}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-beam{position:absolute;inset:0;pointer-events:none}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-beam b{position:absolute;left:0;right:0;top:0;height:3px;background:#fff;box-shadow:0 0 14px 5px #ff5fc8,0 0 40px 14px rgba(160,80,255,.55)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-c{position:absolute;width:24px;height:24px;border:0 solid #fff}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .c1{left:8px;top:8px;border-width:3px 0 0 3px}html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .c2{right:8px;top:8px;border-width:3px 3px 0 0}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .c3{left:8px;bottom:8px;border-width:0 0 3px 3px}html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .c4{right:8px;bottom:8px;border-width:0 3px 3px 0}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-mini{position:absolute;right:4%;bottom:0;width:68px;height:68px;padding:9px;box-sizing:border-box;border-radius:50%;background:#160f3d;border:1px solid #ff6fc4;box-shadow:0 0 18px rgba(255,90,190,.6)}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-mini img{width:100%;height:100%;object-fit:contain}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-tag{position:relative;z-index:2}
+@media (prefers-reduced-motion:no-preference){
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-orbit b{animation:sxBlink 1.8s ease-in-out infinite}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-rays{animation:sxBlink 2.4s ease-in-out infinite}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .d1{animation:sxPulse 2s ease-in-out infinite}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-glint{animation:sxBlink 2.8s ease-in-out infinite}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-beam{animation:sxScan 2.6s ease-in-out infinite alternate;will-change:transform}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .sx-mini img{animation:sxSpin 5s linear infinite}
+}
+@keyframes sxBlink{50%{opacity:.3}}
+@keyframes sxPulse{50%{transform:scale(1.07)}}
+@keyframes sxScan{from{transform:translateY(2%)}to{transform:translateY(96%)}}
+@keyframes sxSpin{to{transform:rotate(360deg)}}
+html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{height:auto!important;max-height:none!important;aspect-ratio:auto!important;flex-shrink:0;justify-content:flex-start!important;padding-block:10px 14px!important}
