@@ -26,7 +26,7 @@
   </script>
 
   <link rel="stylesheet" href="style.css?v=31">
-  <link rel="stylesheet" href="theme.css?v=8">
+  <link rel="stylesheet" href="theme.css?v=10">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" id="favIcon" href="logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" id="touchIcon" href="logo.svg">
@@ -175,7 +175,6 @@
 
     <!-- ===== COMPOSER PLUS MENU ===== -->
     <div class="composer-menu" id="composerMenu">
-      <button type="button" id="menuMicBtn"><span>🎙️</span><span data-i18n="menu.mic">ورودی صوتی</span></button>
       <button type="button" id="menuAttachBtn"><span>📎</span><span data-i18n="menu.attach">افزودن فایل و عکس</span></button>
       <button type="button" id="menuSearchBtn"><span>🌐</span><span id="menuSearchLabel" data-i18n="menu.searchOff">جستجوی وب: خاموش</span></button>
     </div>
@@ -199,6 +198,7 @@
           <span class="stop-icon">■</span>
           <span class="voice-icon"><i></i><i></i><i></i><i></i></span>
         </button>
+        <button class="round-action mic-btn" id="menuMicBtn" aria-label="ورودی صوتی" title="ورودی صوتی" type="button"><span>🎙️</span></button>
         <textarea id="messageInput" rows="1" placeholder="پیامت رو بنویس..." autocomplete="off" data-i18n-placeholder="chat.composerPlaceholder"></textarea>
         <button class="round-action plus-btn" id="composerPlusBtn" aria-label="افزودن" type="button"><span>＋</span></button>
         <input type="file" id="imageInput" multiple hidden>
@@ -665,7 +665,7 @@
 </script>
 
 <script src="logo-data.js?v=5"></script>
-<script src="script.js?v=51"></script>
+<script src="script.js?v=53"></script>
 <script src="plus.js?v=49"></script>
 <script src="thinking.js?v=4"></script>
 <script src="theme.js?v=5"></script>
@@ -702,8 +702,8 @@
     bar.innerHTML =
       "⚠️ فایل script.js لود یا اجرا نشد — دکمه‌ها کار نمی‌کنن.<br>" +
       "۱) این صفحه رو یه‌بار hard-refresh کن (Ctrl+Shift+R یا حالت ناشناس).<br>" +
-      "۲) مطمئن شو فایل‌های index.html و script.js?v=51 و logo-data.js?v=5 و style.css?v=31 همه دقیقاً آپلود شدن.<br>" +
-      "۳) آدرس همین سایت را با ‎/script.js?v=51 در انتها باز کن — باید کد جاوااسکریپت رو ببینی، نه یه صفحه‌ی خالی یا JSON.";
+      "۲) مطمئن شو فایل‌های index.html و script.js?v=53 و logo-data.js?v=5 و style.css?v=31 همه دقیقاً آپلود شدن.<br>" +
+      "۳) آدرس همین سایت را با ‎/script.js?v=53 در انتها باز کن — باید کد جاوااسکریپت رو ببینی، نه یه صفحه‌ی خالی یا JSON.";
     document.body.prepend(bar);
   }, 3500);
 </script>

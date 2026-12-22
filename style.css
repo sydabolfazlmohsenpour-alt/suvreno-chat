@@ -4297,3 +4297,10 @@ html[dir="ltr"] .sidebar:not(.open){ box-shadow:none; }
 .am-stream-content{ overflow-anchor:none; }
 
 .pp-lead{margin:8px 0 10px;font-size:calc(13px * var(--fs,1));line-height:1.8;opacity:.92}
+
+/* ===== دکمه‌ی ورودی صوتی کنار دکمه‌ی ارسال (۱۸) =====
+   plus.js وقتی نوار پیام «باز» است (.am-open) آن را wrap می‌کند و textarea را با order:0 در ردیف جدا می‌گذارد؛
+   بدون این دو قاعده دکمه‌ی میکروفون یک ردیفِ تنها بالای کادر متن می‌ساخت.
+   specificity عمداً بالاتر از قواعدی است که plus.js بعداً در head تزریق می‌کند. */
+.composer.am-open #menuMicBtn{order:1;margin-inline-end:auto}
+html .composer.am-open .send-btn{margin-inline-end:0}

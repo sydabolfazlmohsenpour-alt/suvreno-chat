@@ -286,7 +286,7 @@
     }
     function addMenuShortcuts() {
       try {
-        const menu = $("composerMenu"); if (!menu || $("svMenuGen")) return;
+        const menu = $("composerMenu"); if (!menu || $("svMenuArcade")) return;
         const mk = (id, ic, fa, en, fn) => {
           const b = document.createElement("button");
           b.type = "button"; b.id = id;
@@ -296,8 +296,6 @@
         };
         const first = menu.firstChild;
         [
-          mk("svMenuGen", "🎨", "ساخت تصویر", "Create image", () => click("sideImageGenBtn")),
-          mk("svMenuEdit", "🪄", "ویرایش تصویر", "Edit image", () => click("sideImageEditBtn")),
           mk("svMenuArcade", "🎮", "بازی‌خونه", "Arcade", openArcade)
         ].forEach((b) => menu.insertBefore(b, first));
       } catch {}

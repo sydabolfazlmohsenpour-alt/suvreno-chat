@@ -582,10 +582,43 @@ html[data-color="suvreno"] .am-logo-final,
 html[data-color="suvreno"] .vn-orb-logo{
   filter:drop-shadow(0 0 10px rgba(42,180,255,.38)) drop-shadow(0 0 26px rgba(125,61,226,.42)) drop-shadow(0 8px 28px rgba(245,85,131,.30));
 }
-html[data-color="suvreno"] .topbar .am-logo-final,
-html[data-color="suvreno"] .am-logo-anim--thinking .am-logo-final{
+html[data-color="suvreno"] .topbar .am-logo-final{
   filter:drop-shadow(0 0 4px rgba(42,180,255,.4)) drop-shadow(0 0 9px rgba(125,61,226,.45));
 }
+/* لوگوی واقعی در کادر انتظار: درخشش فقط روی wrapper ثابت (نه روی تصاویر متحرک) */
+html[data-color="suvreno"] .am-logo-anim--thinking .am-logo-final{ filter:none; }
+.am-real-glow{
+  display:inline-flex;align-items:center;justify-content:center;
+  filter:brightness(1.12) saturate(1.15) drop-shadow(0 0 10px rgba(120,140,255,.35)) drop-shadow(0 0 20px rgba(150,90,240,.18));
+}
+/* حلقه‌ی انتظار برای لوگوی واقعی: همان حرکت amThinkFinal ولی فقط transform/opacity (بدون filter و hue-rotate که رنگ لوگو را عوض می‌کرد) */
+@media (prefers-reduced-motion:no-preference){
+  .am-real-glow .am-logo-anim--thinking.thinking-loop .am-logo-final{ animation-name:amThinkFinalReal; will-change:transform,opacity; }
+}
+/* PNG حدود ۲۷٪ حاشیه‌ی شفاف دارد؛ جعبه کمی بزرگ‌تر تا بدنه‌ی لوگو هم‌اندازه‌ی قبل دیده شود */
+.am-real-glow .am-logo-anim--thinking{ width:46px;height:46px; }
+@keyframes amThinkFinalReal{
+  0%{ opacity:1; transform:translateY(0) rotateY(0deg) rotate(0deg) scale(1,1); }
+  5%{ transform:translateY(0) rotateY(0deg) rotate(0deg) scale(1.15,1.15); }
+  10%{ transform:translateY(0) rotateY(0deg) rotate(0deg) scale(1,1); }
+  12%{ transform:translateY(0) rotateY(0deg) rotate(0deg) scale(.94,.94); }
+  22%{ transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1.12,1.12); }
+  25%{ opacity:1; transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1,1); }
+  25.5%{ opacity:0; }
+  52%{ opacity:0; transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1,1); }
+  52.5%{ opacity:1; transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1,1); }
+  56%{ transform:translateY(-34%) rotateY(360deg) rotate(0deg) scale(.94,1.1); }
+  60%{ transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1.16,.82); }
+  63%{ transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1,1); }
+  66%{ transform:translateY(0) rotateY(360deg) rotate(-14deg) scale(1,1); }
+  69%{ transform:translateY(0) rotateY(360deg) rotate(12deg) scale(1,1); }
+  72%{ transform:translateY(0) rotateY(360deg) rotate(-7deg) scale(1,1); }
+  75%{ transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1,1); }
+  84%{ transform:translateY(0) rotateY(360deg) rotate(0deg) scale(1.22,1.22); }
+  92%{ transform:translateY(0) rotateY(360deg) rotate(200deg) scale(1.1,1.1); }
+  100%{ opacity:1; transform:translateY(0) rotateY(360deg) rotate(360deg) scale(1,1); }
+}
+
 
 /* --- مینیمال: خاکستریِ گرافیتی با یک آبیِ ملایم --- */
 html[data-color="minimal"]{
@@ -720,3 +753,151 @@ html[data-color="forest"]{
 @media (prefers-reduced-motion:reduce){ .am-image-work-bubble::before{ animation:none; } }
 
 .pp-lead{margin:8px 0 10px;font-size:calc(13px * var(--fs,1));line-height:1.8;opacity:.92}
+
+/* ===== پاسخ AI بدون کادر (سبک ChatGPT) — حباب کاربر دست‌نخورده =====
+   کادرهای am-thinking-bubble / am-image-work-bubble / phn-card مستثنا هستند.
+   specificity این قانون‌ها بالاتر از .ai .bubble و [data-theme="light"] .ai .bubble است،
+   پس نیازی به ویرایش قانون‌های قبلی نیست. */
+.message.ai:not(.am-thinking-row) .bubble-col:not(:has(.phn-card)):not(:has(.am-image-work-bubble)){
+  width:100%;
+  max-width:100%;
+  align-items:stretch;
+}
+.message.ai .bubble:not(.am-thinking-bubble):not(.am-image-work-bubble):not(.phn-card){
+  width:100%;
+  padding:0;
+  background:none;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  text-align:start;
+}
+
+/* ===== محو شدن کادر فکر / ساخت تصویر — فقط وقتی amFade کلاس را اضافه کند اثر دارد ===== */
+.message.am-thinking-row.am-fading{
+  height:0 !important;
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  opacity:0;
+  overflow:hidden;
+  overflow-anchor:none;
+  align-items:flex-start;
+  pointer-events:none;
+  transition:
+    height var(--am-fade,260ms) ease,
+    margin var(--am-fade,260ms) ease,
+    opacity calc(var(--am-fade,260ms) * .8) ease;
+}
+
+/* ===== مرحله‌ی ۲۱ب — کادر شیشه‌ای مات و سه‌بعدی؛ فقط کادر فکر کردن و کادر ساخت/ویرایش تصویر =====
+   پاسخ AI بی‌کادر می‌ماند (مرحله‌ی ۲۰)؛ در این بلوک هیچ سلکتورِ حبابِ عمومی نیست و کارت گوشی هم دست‌نخورده است.
+   متنِ زیرِ لوگو (am-image-work-label) داخل خودِ کادر است و کادر جدا ندارد؛ پس با همین بلوک پوشش داده می‌شود.
+   لایه‌ی زیرین کاملاً مات است (بلور پس‌زمینه و سلکتورِ وابسته به فرزند استفاده نشده)؛ رنگ‌ها از متغیرهای تم می‌آیند:
+   تیره = پیش‌فرض، روشن = html[data-theme="light"].
+   کلاسِ تکراری فقط specificity را از قانون‌های خط‌های ۱۱۰–۱۱۶ و ۴۰۳ بالاتر می‌برد.
+   important فقط روی background / border / box-shadow کادر تصویر است: قانون خط‌های ۶۸۸–۶۹۲ و ۷۱۵ همین سه را با important گذاشته
+   و specificity بالاتر جلوی important را نمی‌گیرد. */
+html .am-thinking-bubble.am-thinking-bubble.am-thinking-bubble,
+html .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{
+  --am21-bg:
+    linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 56px) border-box,
+    linear-gradient(160deg,rgba(var(--ac1-rgb),.16),rgba(var(--ac3-rgb),.10) 55%,rgba(var(--ac2-rgb),.08)) border-box,
+    linear-gradient(180deg,rgb(var(--surf2-rgb)),rgb(var(--surf-rgb))) border-box,
+    rgb(var(--surf-rgb));
+  --am21-bd:1px solid rgba(255,255,255,.22);
+  --am21-sh:
+    0 10px 26px rgba(0,0,0,.32),
+    0 2px 6px rgba(0,0,0,.20),
+    0 0 16px rgba(var(--ac1-rgb),.10),
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 0 0 1px rgba(255,255,255,.05),
+    inset 0 -3px 8px rgba(0,0,0,.30);
+}
+html[data-theme="light"] .am-thinking-bubble.am-thinking-bubble.am-thinking-bubble,
+html[data-theme="light"] .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{
+  --am21-bg:
+    linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0) 56px) border-box,
+    linear-gradient(160deg,rgba(var(--ac1-rgb),.12),rgba(var(--ac3-rgb),.07) 55%,rgba(var(--ac2-rgb),.08)) border-box,
+    linear-gradient(180deg,#ffffff,var(--lbgB)) border-box,
+    #ffffff;
+  --am21-bd:1px solid rgba(255,255,255,.95);
+  --am21-sh:
+    0 10px 24px rgba(20,60,70,.14),
+    0 2px 5px rgba(20,60,70,.08),
+    0 0 0 1px rgba(20,60,70,.07),
+    0 0 16px rgba(var(--ac1-rgb),.10),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -3px 7px rgba(20,60,70,.07);
+}
+html .am-thinking-bubble.am-thinking-bubble.am-thinking-bubble{
+  background:var(--am21-bg);
+  border:var(--am21-bd);
+  box-shadow:var(--am21-sh);
+}
+html .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{
+  background:var(--am21-bg) !important;
+  border:var(--am21-bd) !important;
+  box-shadow:var(--am21-sh) !important;
+}
+
+/* ===== مراحل ۲۲ و ۲۳: پنل ساخت و ویرایش تصویر =====
+   !important فقط جایی که قانون‌های قبلی همان ویژگی را با !important گذاشته‌اند. */
+html .message.am-img-row.am-img-row .bubble-col{width:min(92vw,356px) !important;min-width:min(92vw,356px) !important;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{--g1:var(--ac1-rgb);--g2:var(--ac3-rgb);--g3:var(--ac2-rgb);direction:rtl;
+ aspect-ratio:26/25 !important;padding:0 0 7% !important;gap:9px !important;justify-content:flex-end !important;border-radius:36px !important;
+ border:2px solid transparent !important;
+ background:radial-gradient(circle at 50% 34%,rgba(var(--g1),.22),transparent 60%) padding-box,
+  linear-gradient(180deg,rgba(255,255,255,.10),transparent 56px) padding-box,
+  linear-gradient(180deg,rgb(var(--surf2-rgb)),rgb(var(--surf-rgb))) padding-box,
+  linear-gradient(135deg,rgb(var(--g1)),rgb(var(--g2)) 50%,rgb(var(--g3))) border-box !important;
+ box-shadow:-5px -2px 18px rgba(var(--g1),.45),5px 8px 22px rgba(var(--g3),.45),0 14px 30px rgba(0,0,0,.35),
+  0 0 0 6px rgba(var(--g2),.06),0 0 0 7px rgba(var(--g2),.22),inset 0 0 22px rgba(var(--g2),.28) !important;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-edit-bubble{--g1:var(--ac2-rgb);--g3:var(--ac1-rgb);}
+html[data-theme="light"] html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{box-shadow:0 10px 26px rgba(20,60,70,.14),0 0 18px rgba(var(--g1),.30),0 0 0 6px rgba(var(--g2),.06),0 0 0 7px rgba(var(--g2),.20),inset 0 0 18px rgba(var(--g2),.14) !important;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble::before{content:none;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art{order:1;position:relative;width:100%;flex:1;min-height:0;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art i,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art b,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob{position:absolute;display:block;pointer-events:none;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob{left:25%;width:50%;top:4%;filter:brightness(1.12) saturate(1.15) drop-shadow(0 0 10px rgba(120,140,255,.35)) drop-shadow(0 0 20px rgba(150,90,240,.18));}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-blob .am-real-img{display:block;width:100%;height:auto;animation:amFloat 4.2s ease-in-out infinite;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-ring{left:17%;width:66%;top:35%;height:33%;border-radius:50%;border:2px solid rgba(var(--g1),.75);border-bottom-color:rgb(var(--g3));transform:rotate(-6deg);box-shadow:0 0 10px rgba(var(--g2),.6);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-orbit{left:17%;width:66%;top:51%;height:0;transform:rotate(-6deg) scaleY(.36);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-orbit b{left:0;width:100%;aspect-ratio:1;top:0;margin-top:-50%;animation:amSpin 3.6s linear infinite;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-orbit b::after{content:"";position:absolute;right:-4px;top:calc(50% - 8px);width:8px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgb(var(--g1));}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-deck{left:24%;width:52%;bottom:3%;height:17%;border-radius:50%;border:2px solid rgba(var(--g2),.9);
+ background:radial-gradient(closest-side,#fff,rgba(var(--g1),.8) 18%,rgba(var(--g2),.35) 60%,rgba(var(--g3),.12));
+ box-shadow:0 6px 0 -1px rgba(var(--g2),.45),0 0 0 14px rgba(var(--g2),.10),0 0 0 15px rgba(var(--g2),.35),0 0 26px rgba(var(--g1),.6);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-deck::before{content:"";position:absolute;left:12%;right:12%;bottom:50%;height:300%;background:linear-gradient(0deg,rgba(var(--g1),.28),transparent);animation:amGlow 2.4s ease-in-out infinite;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label{order:2 !important;position:relative;flex:none;width:85% !important;min-height:46px;padding:4px 40px !important;border-radius:999px;border:1px solid rgba(var(--g2),.65);background:rgba(var(--g2),.14);color:inherit !important;font-size:calc(13px * var(--fs,1)) !important;line-height:1.6 !important;box-sizing:border-box;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label::after{content:"✦";position:absolute;left:15px;top:50%;margin-top:-.8em;font-size:20px;line-height:1.6em;color:rgb(var(--g1));animation:amGlow 1.8s ease-in-out infinite;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog{order:3;flex:none;position:relative;width:72%;height:10px;direction:ltr;border-radius:9px;background:rgba(var(--g2),.18);border:1px solid rgba(var(--g2),.35);box-sizing:border-box;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog i{position:absolute;inset:0;pointer-events:none;transition:transform .7s ease-out;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog-fill{border-radius:9px;background:linear-gradient(90deg,rgb(var(--g1)),rgb(var(--g2)) 55%,rgb(var(--g3)));transform-origin:left;transform:scalehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(.03);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog i.am-prog-head{transform:translatehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(-97%);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog-head::after{content:"";position:absolute;right:-6px;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgb(var(--g3));}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="1"] .am-prog i{transition:transform .8s ease-out;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="1"] .am-prog-fill{transform:scalehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(0.22);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="1"] .am-prog i.am-prog-head{transform:translatehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(-78%);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="2"] .am-prog i{transition:transform 40s cubic-bezier(.1,.7,.25,1);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="2"] .am-prog-fill{transform:scalehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(0.82);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="2"] .am-prog i.am-prog-head{transform:translatehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(-18%);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="3"] .am-prog i{transition:transform .6s ease-out;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="3"] .am-prog-fill{transform:scalehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(0.92);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="3"] .am-prog i.am-prog-head{transform:translatehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(-8%);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="4"] .am-prog i{transition:transform .35s ease-out;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="4"] .am-prog-fill{transform:scalehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(1);}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble[data-stage="4"] .am-prog i.am-prog-head{transform:translatehtml body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble(0%);}
+/* ویرایش: قاب عکس با خط اسکن و برچسب */
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-scan{left:14%;right:14%;top:24%;border-top:2px solid #fff;box-shadow:0 -2px 10px rgb(var(--g1));animation:amScan 2.2s ease-in-out infinite;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-tag{position:absolute;top:14px;right:18px;font-size:12px;font-weight:700;padding:2px 11px;border-radius:99px;border:1px solid rgb(var(--g1));background:rgba(var(--g1),.18);}
+html .edit-status.am-img-host{background:none;border:0;padding:0;}
+html .edit-status.am-img-host .am-image-work-bubble{width:min(100%,300px) !important;margin:12px auto !important;}
+html .edit-status .am-image-work-bubble.am-fading{opacity:0;transform:scale(.95);transition:opacity var(--am-fade,260ms) ease,transform var(--am-fade,260ms) ease;}
+@keyframes amFloat{50%{transform:translateY(-7px) rotate(4deg) scale(1.03);}}
+@keyframes amSpin{to{transform:rotate(360deg);}}
+@keyframes amGlow{50%{opacity:.35;}}
+@keyframes amScan{50%{transform:translateY(46px);}}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-orbit,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-deck::before,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-scan{display:none;}
+html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-ring,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-lite .am-deck{box-shadow:none;}
+@media (prefers-reduced-motion:reduce){html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art *,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art *::before,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-art *::after,html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-image-work-label::after{animation:none !important;}html body .am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble .am-prog i{transition:none !important;}}

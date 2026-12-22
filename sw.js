@@ -10,8 +10,8 @@
    (API) رو دست نمی‌زنه، فقط فایل‌های ثابت اپ.
 ========================================= */
 
-const CACHE_NAME = "suvreno-shell-v83";
-const SHELL_FILES = ["./index.html", "./style.css", "./script.js", "./plus.js", "./thinking.js", "./theme.css", "./theme.js", "./theme-color.js", "./games.js", "./games3d.js", "./council.js", "./tickets.js", "./logo-data.js", "./logo-themes.js", "./net.js", "./vn-orb.js", "./app-promo.js", "./samples.js", "./sitebuilder.js", "./site-ui.js", "./announce.js", "./logo.svg", "./manifest.json", "./Vazirmatn.woff2"];
+const CACHE_NAME = "suvreno-shell-v85";
+const SHELL_FILES = ["./index.html", "./style.css", "./script.js", "./plus.js", "./thinking.js", "./theme.css", "./theme.js", "./theme-color.js", "./games.js", "./games3d.js", "./council.js", "./tickets.js", "./logo-data.js", "./logo-themes.js", "./net.js", "./vn-orb.js", "./app-promo.js", "./samples.js", "./sitebuilder.js", "./site-ui.js", "./announce.js", "./logo.svg", "./suvreno_logo_clean_transparent.png", "./manifest.json", "./Vazirmatn.woff2"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
