@@ -2423,7 +2423,7 @@ function packCard(K) {
             catch { }
       let res = null, plusFailed = null; // بیرون از try تا catch نهایی هم ببینه
       try {
-        if (chatty && body.message && (body.webSearch === true || mode === "search")) {
+        if (chatty && body.message && !body.agentStep && (body.webSearch === true || mode === "search")) {
           const need = await searchIntent(String(body.message));
           if (need !== null) {
             out.webSearch = need; out.searchDecided = need;

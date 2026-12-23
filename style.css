@@ -4304,3 +4304,11 @@ html[dir="ltr"] .sidebar:not(.open){ box-shadow:none; }
    specificity عمداً بالاتر از قواعدی است که plus.js بعداً در head تزریق می‌کند. */
 .composer.am-open #menuMicBtn{order:1;margin-inline-end:auto}
 html .composer.am-open .send-btn{margin-inline-end:0}
+
+/* خط وضعیت مرحله‌ها وسط پاسخ (بدون لوگو) */
+.am-step{ display:flex; align-items:center; gap:8px; margin:8px 0; white-space:normal; font-size:.9em; opacity:.85; }
+.am-seg{ display:block; }
+.am-step::before{ content:""; flex:none; width:14px; height:14px; border-radius:50%; border:2px solid rgba(123,77,255,.28); border-top-color:#7b4dff; animation:amStepSpin .8s linear infinite; }
+@keyframes amStepSpin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce){ .am-step::before{ animation:none; } }
+.am-step.done::before{ content:"✓"; width:auto; height:auto; border:0; animation:none; color:#7b4dff; }
