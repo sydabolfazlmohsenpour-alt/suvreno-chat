@@ -739,11 +739,22 @@
     async function startChatAgent(task, card, note, btns) {
       const dev = agDevice(), setNote = (txt) => { note.textContent = txt; };
       btns.forEach((b) => { b.disabled = true; });
+    const sid = String(window.AM_AI_SESSION_ID || "");
+    if (sid.startsWith("agt-")) {
+      const a = apBySid(sid);
+      if (apLocked) { setNote(apLockMsg()); return; }
+      if (!a || a.paused || apPend(a.id)?.del || apPend(a.id)?.update?.paused) { setNote(t("این ایجنت متوقف است.", "This agent is paused.")); return; }
+      if (apWantsBattery) {
+        jobCss();
+        if (!(await jbBatteryGate(btns[0]))) { btns.forEach((b) => { b.disabled = false; }); setNote(t("معافیت فعال شد؛ دوباره «شروع» را بزن.", "Exemption is on; tap Start again.")); return; }
+        btns[0].disabled = true;
+      }
+    }
       try {
         if (dev === "desktop_app") {
           const out = await deskStart(dsk(), task);
           if (!out || !out.ok) { setNote((out && out.message) || t("شروع نشد.", "Couldn't start.")); btns[1] && (btns[1].disabled = false); return; }
-          chatRun = { note: setNote, task };
+          chatRun = { note: setNote, task, sid };
           setNote(t("ایجنت شروع کرد. پیشرفت همین‌جا نشان داده می‌شود؛ حذف، جایگزین‌کردن فایل و باز کردن برنامه با پنجره‌ی تأیید از تو پرسیده می‌شود.", "The agent started. Progress shows here; deleting, overwriting files and opening programs ask you in a system dialog."));
           return;
         }
@@ -752,7 +763,7 @@
         if (dev === "phone_app") {
           const out = JSON.parse(phNative().agentStart(code, task));
           if (!out.ok) { setNote(out.message || t("شروع نشد.", "Couldn't start.")); btns[1] && (btns[1].disabled = false); return; }
-          chatRun = { note: setNote, task };
+          chatRun = { note: setNote, task, sid };
           setNote(t("ایجنت شروع کرد. با مربع 🤖 بالای نوار پیام ببین چه می‌کند و هر لحظه می‌توانی متوقفش کنی.", "The agent started. Tap the 🤖 square above the composer to watch it or stop it any time."));
         } else {
           const ack = await new Promise((res) => { extAck = res; setTimeout(() => { if (extAck) { extAck = null; res({ ok: false, error: "timeout" }); } }, 5000); window.postMessage({ source: "suvreno-chat", type: "run", task, code }, location.origin); });
@@ -842,6 +853,382 @@
       } catch { return false; }
     }
     window.SuvAgentChat = { route: agentRoute };
+
+    /* ================= چت اختصاصی ایجنت (فاز ب) ================= */
+    /* هر کاراکتر: شناسه، نام، حرکت ورود (کلاس CSS در theme.css) و SVG داخلی */
+    const apSvg = (body) => `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${body}</svg>`;
+    const apEyes = (y) => `<circle cx="39" cy="${y}" r="5" fill="#10151c"/><circle cx="61" cy="${y}" r="5" fill="#10151c"/>`;
+    const AP_CHARS = [
+      { id: "robot", fa: "ربات", en: "Robot", anim: "pop", svg: apSvg(`<rect x="47" y="8" width="6" height="16" rx="3" fill="#8fa3b8"/><circle cx="50" cy="9" r="6" fill="#2de2c8"/><rect x="18" y="24" width="64" height="58" rx="18" fill="#8fa3b8"/><rect x="28" y="36" width="44" height="26" rx="12" fill="#e8f1f8"/>${apEyes(49)}<rect x="38" y="70" width="24" height="5" rx="2.5" fill="#10151c"/>`) },
+      { id: "cat", fa: "گربه", en: "Cat", anim: "rise", svg: apSvg(`<path d="M20 45L24 12L45 30Z M80 45L76 12L55 30Z" fill="#f2a65a"/><circle cx="50" cy="55" r="33" fill="#f2a65a"/>${apEyes(50)}<path d="M45 63h10l-5 6Z" fill="#c2556b"/><path d="M14 60h18M14 70l18-4M86 60H68M86 70l-18-4" stroke="#10151c" stroke-width="2"/>`) },
+      { id: "owl", fa: "جغد", en: "Owl", anim: "drop", svg: apSvg(`<path d="M20 20L38 26H62L80 20V62C80 80 66 92 50 92S20 80 20 62Z" fill="#8b6fd1"/><circle cx="37" cy="45" r="14" fill="#fff"/><circle cx="63" cy="45" r="14" fill="#fff"/>${apEyes(45)}<path d="M43 58h14l-7 11Z" fill="#f5b942"/>`) },
+      { id: "fox", fa: "روباه", en: "Fox", anim: "slide", svg: apSvg(`<path d="M14 14L42 30H58L86 14L82 58L50 92L18 58Z" fill="#e8713c"/><path d="M18 58L40 62L50 92Z M82 58L60 62L50 92Z" fill="#fff3e8"/>${apEyes(50)}<circle cx="50" cy="84" r="6" fill="#10151c"/>`) },
+      { id: "penguin", fa: "پنگوئن", en: "Penguin", anim: "swing", svg: apSvg(`<ellipse cx="50" cy="52" rx="32" ry="40" fill="#2f4a63"/><ellipse cx="50" cy="60" rx="21" ry="29" fill="#fff"/>${apEyes(36)}<path d="M42 45h16l-8 10Z" fill="#f5b942"/><ellipse cx="38" cy="92" rx="11" ry="5" fill="#f5b942"/><ellipse cx="62" cy="92" rx="11" ry="5" fill="#f5b942"/>`) },
+      { id: "star", fa: "ستاره", en: "Star", anim: "spin", svg: apSvg(`<path d="M50 6L62 36L94 38L69 58L78 90L50 72L22 90L31 58L6 38L38 36Z" fill="#f7c948" stroke="#f7c948" stroke-width="5" stroke-linejoin="round"/>${apEyes(50)}<path d="M41 61q9 8 18 0" fill="none" stroke="#10151c" stroke-width="3" stroke-linecap="round"/>`) },
+    ];
+    const apChar = (id) => AP_CHARS.find((c) => c.id === id) || AP_CHARS[0];
+    const apFig = (id, intro) => { const c = apChar(id); return `<span class="ap-fig${intro ? " ap-in-" + c.anim : ""}">${c.svg}</span>`; };
+
+    /* ---------- داده: سرور منبع اصلی است؛ localStorage فقط کپی نمایش + صف تلاش دوباره (جدا برای هر حساب) ---------- */
+    let apList = [], apOwner = "", apMode = "", apPick = "robot", apEditId = "", apWantsBattery = false, apLocked = false;
+    let apNote = "", apOffCode = "", apCreating = false, apTimer = 0, apDelay = 30000, apChain = Promise.resolve();
+    const apChat = () => window.SuvChat || null;
+    const apJson = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k)); return x ?? d; } catch { return d; } };
+    const apPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+    /* شناسه‌ی حساب؛ در حالت آفلاین (وقتی هنوز «me» نیامده) فقط برای همان نشست از آخرین مقدار استفاده می‌شود */
+    const apUid = () => {
+      if (!findToken()) return "";
+      const tag = tokTag(), live = (apChat() && String(apChat().uid() || "")) || "", m = apJson("SUV_AP_UID", null);
+      if (live) { if (!m || m.tag !== tag || m.uid !== live) apPut("SUV_AP_UID", { tag, uid: live }); return live; }
+      return m && m.tag === tag ? String(m.uid || "") : "";
+    };
+    const apRead = (u) => { const x = apJson("SUV_AP_" + u, []); return Array.isArray(x) ? x : []; };
+    const apWrite = () => { if (apOwner) apPut("SUV_AP_" + apOwner, apList); };
+    const apSid = (a) => "agt-" + a.id;
+    const apLockMsg = () => t("پلن تو تمام شده و ایجنت‌ها غیرفعال‌اند. با تمدید یا خرید پلن دوباره خودکار فعال می‌شوند.", "Your plan has ended, so your agents are disabled. They turn back on when you renew or buy a plan.");
+    /* آخرین وضعیت قفلی که سرور گفته؛ تا در حالت قطعی ارتباط قفل باز نشود */
+    const apSetLock = (u, on) => { apLocked = on; try { if (on) localStorage.setItem("SUV_AP_LOCK_" + u, "1"); else localStorage.removeItem("SUV_AP_LOCK_" + u); } catch { } if (on && chatRun && String(chatRun.sid || "").startsWith("agt-")) wgStop(); };
+    const apBySid = (sid) => (apOwner && apOwner === apUid() ? apList.find((a) => apSid(a) === sid) : null) || null;
+
+    /* ---------- صف تلاش دوباره: برای هر ایجنت یک ردیف {id, create?, update?, del?, blocked?} ---------- */
+    const apQMem = {}; // فقط وقتی حافظه‌ی مرورگر پر است
+    const apQRead = (u) => { if (apQMem[u]) return apQMem[u]; const x = apJson("SUV_AP_Q_" + u, []); return Array.isArray(x) ? x : []; };
+    const apQWrite = (u, q) => { const ok = apPut("SUV_AP_Q_" + u, q); if (ok) delete apQMem[u]; else apQMem[u] = q; return ok; };
+    const apQSet = (u, id, e) => apQWrite(u, apQRead(u).map((x) => (x.id === id ? e : x)).filter(Boolean));
+    const apPend = (id) => (apOwner ? apQRead(apOwner).find((e) => e.id === id) : null) || null;
+    function apQAdd(u, op, id, data) {
+      const q = apQRead(u).map((x) => ({ ...x }));
+      let e = q.find((x) => x.id === id);
+      if (!e) { e = { id }; q.push(e); }
+      delete e.blocked;
+      if (op === "delete") { delete e.create; delete e.update; e.del = true; } // حذف، ساختِ معلق را باطل می‌کند
+      else if (!e.del) { if (op === "create") e.create = data; else e.update = { ...e.update, ...data }; }
+      return apQWrite(u, q);
+    }
+    /* همه‌ی درخواست‌ها پشت سر هم (بین تب‌ها هم، اگر مرورگر اجازه بدهد) تا ساخت و حذف روی هم نیفتند */
+    function apLock(fn) {
+      if (navigator.locks && navigator.locks.request) return navigator.locks.request("suv-ap", fn);
+      const p = apChain.then(fn); apChain = p.catch(() => { }); return p;
+    }
+    async function apCall(u, payload) {
+      if (apUid() !== u) return { error: "SWITCHED" };
+      try { return (await plusCall(payload, 12000)) || { error: "NET" }; } catch { return { error: "NET" }; } // شبکه، timeout، پاسخ خراب ۵xx
+    }
+    /* فقط بعد از «موفق» سرور */
+    function apApply(u, op, id, data) {
+      if (apOwner !== u) return;
+      if (op === "delete") { apList = apList.filter((x) => x.id !== id); apChat() && apChat().drop("agt-" + id); }
+      else {
+        const a = apList.find((x) => x.id === id);
+        if (a) Object.assign(a, data); else if (op === "create") apList.push({ id, ...data });
+      }
+      apWrite();
+    }
+    async function apFlushOne(u, id) {
+      for (;;) {
+        const e = apQRead(u).find((x) => x.id === id);
+        if (!e) return { ok: true };
+        const op = e.del ? "delete" : e.create ? "create" : e.update ? "update" : "";
+        if (!op) { apQSet(u, id, null); return { ok: true }; }
+        const data = op === "create" ? e.create : op === "update" ? e.update : {};
+        const r = await apCall(u, { mode: "plus-persona-" + op, id, ...data });
+        if (!r.ok) return { ok: false, op, r };
+        apApply(u, op, id, data);
+        const n = { ...e }; delete n[op];
+        apQSet(u, id, op !== "delete" && (n.create || n.update) ? n : null);
+      }
+    }
+    /* direct = کاربر همین الان زده؛ ردِ قطعیِ سرور از صف پاک می‌شود. در ارسال پس‌زمینه نگه داشته می‌شود تا ایجنت گم نشود */
+    function apSettle(u, id, r, direct) {
+      const code = r.error, refused = ["PERSONA_LIMIT", "PERSONA_LOCKED", "FEATURE_BLOCKED", "ACCOUNT_BLOCKED"].includes(code);
+      if (code === "PERSONA_LOCKED") apSetLock(u, true);
+      if (code === "BAD_INPUT" || code === "NOT_FOUND" || (direct && refused)) apQSet(u, id, null);
+      else if (refused) { const e = apQRead(u).find((x) => x.id === id); if (e) apQSet(u, id, { ...e, blocked: code }); }
+    }
+    async function apFlush(u) {
+      for (const { id } of apQRead(u).slice()) {
+        const res = await apFlushOne(u, id);
+        if (res.ok) continue;
+        apSettle(u, id, res.r, false);
+        if (!["BAD_INPUT", "NOT_FOUND", "PERSONA_LIMIT"].includes(res.r.error)) return; // سرور در دسترس نیست
+      }
+    }
+    function apFailMsg(op, r, queued) {
+      const code = r.error;
+      if (code === "PERSONA_LOCKED") return apLockMsg();
+      if (code === "PERSONA_LIMIT") return isEn() ? "Not saved: agent limit reached." : (r.message || "ذخیره نشد: به سقف ایجنت رسیده‌ای.");
+      if (code === "NOT_AUTHENTICATED") return t("ذخیره نشد: نشست تمام شده؛ دوباره وارد حساب شو.", "Not saved: your session ended. Sign in again.");
+      if (["BAD_INPUT", "NOT_FOUND", "FEATURE_BLOCKED", "ACCOUNT_BLOCKED"].includes(code)) return (!isEn() && r.message) || t("ذخیره نشد؛ سرور درخواست را نپذیرفت.", "Not saved: the server refused the request.");
+      const head = op === "delete" ? t("حذف نشد", "Not deleted") : t("ذخیره نشد", "Not saved");
+      return head + t("، اینترنت یا سرور مشکل دارد. ", ": internet or server problem. ") + (queued ? t("در صف ماند و دوباره فرستاده می‌شود.", "Queued; it will be sent again.") : t("دوباره امتحان کن.", "Try again."));
+    }
+    const apSay = (m) => { apNote = m; toast(m, 5000); };
+    /* هر تغییر: اول در صف (تا با بستن برنامه گم نشود)، بعد سرور؛ کپی محلی فقط با موفقیت سرور عوض می‌شود */
+    async function apAct(op, id, data) {
+      const u = apOwner;
+      if (!u || apUid() !== u) return { ok: false, queued: false, r: {} };
+      return apLock(async () => {
+        const stored = apQAdd(u, op, id, data);
+        const res = await apFlushOne(u, id);
+        if (res.ok) { apNote = ""; return { ok: true }; }
+        apSettle(u, id, res.r, true);
+        const queued = !!apQRead(u).find((x) => x.id === id);
+        apSay(apFailMsg(op, res.r, queued && stored));
+        apSchedule();
+        return { ok: false, queued, r: res.r };
+      });
+    }
+    /* ایجنت‌های نسخه‌ی قبل که فقط روی دستگاه مانده بودند ← صف ساخت */
+    function apMigrate(u) {
+      const cache = apRead(u), wait = apJson("SUV_AP_WAIT_" + u, []);
+      const old = (Array.isArray(wait) ? wait : []).concat(cache.filter((a) => a.local));
+      let ok = true;
+      for (const a of old) ok = apQAdd(u, "create", a.id, { name: a.name, character: a.character, createdAt: a.createdAt, paused: !!a.paused }) && ok;
+      if (!ok) return;
+      try { localStorage.removeItem("SUV_AP_WAIT_" + u); } catch { }
+      if (old.length) { apPut("SUV_AP_" + u, cache.filter((a) => !a.local)); apList = apList.filter((a) => !a.local); }
+    }
+    async function apLoad() {
+      const u = apUid();
+      if (!u) { apList = []; apOwner = ""; apMode = ""; apNote = ""; apLocked = false; return false; }
+      if (apOwner !== u) { apOwner = u; apList = apRead(u); apMode = ""; apNote = ""; apLocked = apJson("SUV_AP_LOCK_" + u, 0) === 1; }
+      return apLock(async () => {
+        if (apUid() !== u) return false;
+        apMigrate(u);
+        const had = apQRead(u).length;
+        await apFlush(u);
+        const r = await apCall(u, { mode: "plus-persona-list" });
+        if (apUid() !== u) return false;
+        if (r.ok && Array.isArray(r.personas)) {
+          apMode = "server"; apOffCode = "";
+          apSetLock(u, !!r.locked);
+          apList = r.personas; apWrite();
+          if (had && !apQRead(u).length) { apNote = ""; toast(t("تغییرهای در صف فرستاده شد.", "Queued changes were sent."), 3000); }
+        } else { apMode = "offline"; apOffCode = r.error || ""; apList = apRead(u); }
+        apSchedule();
+        return true;
+      });
+    }
+    /* تلاش دوباره: با وصل شدن اینترنت، برگشتن به برنامه، و با فاصله‌ی ۳۰ ثانیه تا ۵ دقیقه */
+    const apDue = () => { const u = apUid(); return !!u && apQRead(u).some((e) => !e.blocked); };
+    function apSchedule() {
+      if (!apDue()) { clearTimeout(apTimer); apTimer = 0; apDelay = 30000; return; }
+      if (apTimer) return;
+      apTimer = setTimeout(() => { apTimer = 0; apDelay = Math.min(apDelay * 2, 300000); apSync(); }, apDelay);
+    }
+    function apRepaint() {
+      const sh = document.getElementById("apSheet");
+      if (sh && sh.style.display !== "none") apRender();
+      if (document.body.classList.contains("ap-room")) apView();
+    }
+    async function apSync() { await apLoad(); apRepaint(); }
+
+    /* ---------- پیشنهادهای بالای نوار پیام (فهرست ثابت، بدون مدل) ---------- */
+    const AP_SUGS = [
+      [/یادآور|یادم|آلارم|الارم|تایمر|remind|alarm|timer/i, ["آلارم ساعت ۷ صبح بگذار", "فردا ساعت ۹ یادم بینداز ", "تایمر ۱۰ دقیقه بگذار"]],
+      [/پیامک|پیام|اس ?ام ?اس|sms/i, ["پیامک بده به ", "به او پیامک بده که کمی دیر می‌رسم", "هر روز ساعت ۸ پیامک بده به "]],
+      [/تماس|زنگ|call/i, ["زنگ بزن به ", "ساعت ۵ یادم بینداز زنگ بزنم به ", "شماره را بگیر: "]],
+      [/آب ?و ?هوا|هوا|باران|weather/i, ["هوای فردا چطور است؟", "هوای امروز را بگو و اگر بارانی بود آلارم بگذار"]],
+      [/جستجو|پیدا کن|قیمت|خبر|search/i, ["جستجو کن: ", "قیمت این را در دیجی‌کالا پیدا کن: ", "خبرهای امروز را خلاصه کن"]],
+    ];
+    const AP_SUG_DEF = ["یادآوری بگذار", "پیامک بده به ", "زنگ بزن به ", "هوای امروز چطور است؟"];
+    function apChips(text) {
+      const box = document.getElementById("agSugs"); if (!box) return;
+      const hit = AP_SUGS.find((x) => x[0].test(String(text || "")));
+      box.textContent = "";
+      (hit ? hit[1] : AP_SUG_DEF).forEach((s) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "ap-sug"; b.textContent = s.trim();
+        b.onclick = () => { const i = document.getElementById("messageInput"); if (!i) return; i.value = s; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); };
+        box.appendChild(b);
+      });
+    }
+
+    /* ---------- نمای چت: همان نمای اصلی، فقط با وضعیت «ایجنت» ---------- */
+    let apViewSid = "";
+    function apView() {
+      const sid = String(window.AM_AI_SESSION_ID || ""), room = sid.startsWith("agt-"), a = room ? apBySid(sid) : null;
+      const input = document.getElementById("messageInput"), back = document.getElementById("agBackBtn"), sugs = document.getElementById("agSugs"), msgs = document.getElementById("messages");
+      const old = document.getElementById("agHero"); if (old) old.remove();
+      if (back) back.hidden = !room;
+      if (sugs) sugs.hidden = !room;
+      document.body.classList.toggle("ap-room", room);
+      if (input) {
+        if (room) {
+          input.removeAttribute("data-i18n-placeholder");
+          const name = (a ? a.name : t("ایجنت", "agent")) + (apMode === "offline" ? t(" (آفلاین)", " (offline)") : "");
+          input.placeholder = apLocked ? t("ایجنت غیرفعال است", "Agent is disabled") : t("از " + name + " بپرس…", "Ask " + name + "…");
+        } else if (!input.hasAttribute("data-i18n-placeholder")) {
+          input.setAttribute("data-i18n-placeholder", "chat.composerPlaceholder");
+          input.placeholder = (apChat() && apChat().tr("chat.composerPlaceholder")) || t("از سوورنو بپرس...", "Ask Suvreno...");
+        }
+      }
+      if (room && a && msgs && !msgs.querySelector(".message")) {
+        const h = document.createElement("div"); h.id = "agHero"; h.className = "ap-hero";
+        h.innerHTML = apFig(a.character, apViewSid !== sid) + `<b>${esc(a.name)}</b>` + (apMode === "offline" ? `<div class="ag-mut">📴 ${t("آفلاین", "Offline")}</div>` : "");
+        msgs.appendChild(h);
+      }
+      if (room && apViewSid !== sid) apChips((apChat() && apChat().lastUser()) || "");
+      apViewSid = room && a ? sid : "";
+    }
+    async function apOpen(a) {
+      const c = apChat(); if (!c) return;
+      if (!c.open(apSid(a))) { toast(t("صبر کن پیام قبلی تمام شود.", "Wait for the previous message.")); return; }
+      const sh = document.getElementById("apSheet"); if (sh) sh.style.display = "none";
+    }
+
+    /* ---------- ارسال پیام در چت ایجنت: بدون فیلتر AG_LOOKS ---------- */
+    async function apSend(text, o) {
+      const c = apChat(), sid = c.sid(), reply = (m) => c.sayTo(sid, m);
+      await apLoad(); // هر پیام: وضعیت تازه‌ی پلن
+      const a = apBySid(sid);
+      apView();
+      if (apLocked) { reply(apLockMsg()); return; }
+      if (!a) { reply(t("این ایجنت پیدا نشد؛ از دکمه‌ی 🤖 بالا یکی را انتخاب کن.", "This agent wasn't found.")); return; }
+      const task = String(text || "").trim();
+      apChips(task);
+      if (o && o.image) { reply(t("در چت ایجنت فعلاً فقط متن می‌شود فرستاد.", "Agent chat only accepts text for now.")); return; }
+      if (apPend(a.id)?.del) { reply(t("حذف این ایجنت هنوز به سرور نرسیده؛ کاری اجرا نشد.", "This agent's deletion hasn't reached the server yet; nothing ran.")); return; }
+      if (apMode === "offline") reply(t("📴 ارتباط با سرور نیست؛ وضعیت ایجنت از آخرین کپی این دستگاه است.", "📴 Can't reach the server; using this device's last copy of the agent."));
+      if (a.paused || apPend(a.id)?.update?.paused) { reply(t("این ایجنت متوقف است. از دکمه‌ی 🤖 بالا «ادامه» را بزن.", "This agent is paused. Resume it from the 🤖 button.")); return; }
+      if (task.length < 5 || task.length > 600) { reply(t("کار را بین ۵ تا ۶۰۰ حرف بنویس.", "Write the task in 5 to 600 characters.")); return; }
+      if (/آلارم|الارم|یادآور|یادم|تایمر|هر روز|فردا|امشب|پس ?‌?زمینه|alarm|remind|timer/i.test(task)) apWantsBattery = true;
+      let r = null; try { r = await plusCall({ mode: "plus-intent", text: task, device: agDevice() }, 15000); } catch { }
+      if (c.sid() !== sid) { reply(t("از چت بیرون رفتی؛ کار شروع نشد. دوباره بفرست.", "You left the chat, so nothing started. Send it again.")); return; }
+      if (r && r.ok && r.route === "phone_tool" && await c.phoneTool(task)) return;
+      await offerAgent(task, r && r.ok ? r.target : null, r && r.ok ? r.kind : undefined);
+    }
+    window.SuvRoom = { send: apSend };
+
+    /* ---------- توقف سه‌سطحی ---------- */
+    const apRunning = (a) => !!chatRun && chatRun.sid === apSid(a);
+    function apStopRun() { if (!chatRun && !phRunning) { toast(t("کاری در حال اجرا نیست.", "Nothing is running.")); return; } wgStop(); }
+    async function apPause(a, paused) {
+      if (paused && apRunning(a)) wgStop();
+      return apAct("update", a.id, { paused });
+    }
+    async function apStopAll() {
+      if (chatRun || phRunning) wgStop();
+      let down = false;
+      for (const a of apList.filter((x) => !x.paused && !apPend(x.id)?.del)) {
+        if (down) { await apLock(async () => apQAdd(apOwner, "update", a.id, { paused: true })); continue; } // سرور قطع است: بقیه فقط در صف
+        const res = await apPause(a, true);
+        if (!res.ok) { if (!res.queued) break; down = true; }
+      }
+    }
+
+    /* ---------- برگه‌ی «ایجنت‌ها» (تنظیمات) ---------- */
+    async function openTeamSheet() {
+      agCss(); jobCss();
+      let sh = document.getElementById("apSheet");
+      if (!sh) {
+        sh = document.createElement("div"); sh.id = "apSheet"; sh.className = "ag-ov";
+        sh.innerHTML = `<div class="ag-box"><button type="button" class="ag-x" aria-label="close">×</button><h3>🤖 ${t("ایجنت‌ها", "Agents")}</h3><div id="apBody"></div></div>`;
+        sh.addEventListener("click", apClick);
+        document.body.appendChild(sh);
+      }
+      sh.firstElementChild.dir = isEn() ? "ltr" : "rtl";
+      sh.style.display = "flex";
+      document.getElementById("apBody").textContent = t("در حال خواندن…", "Loading…");
+      const loading = apLoad(); // کپی محلی همین الان آماده است
+      if (apList.length) apRender();
+      await loading; apRender(); apView();
+    }
+    function apRender() {
+      const body = document.getElementById("apBody"); if (!body) return;
+      if (!apUid()) { body.innerHTML = `<div class="ag-mut">${t("اول وارد حساب شو.", "Sign in first.")}</div>`; return; }
+      const btn = (act, fa, en, id, sec = true) => `<button type="button" class="jb-b${sec ? " sec" : ""}" data-ap="${act}" data-id="${esc(id || "")}">${t(fa, en)}</button>`;
+      const bg = apWantsBattery ? jbBgInfo() : null;
+      const oldName = document.getElementById("apName")?.value, oldRename = document.getElementById("apRename")?.value;
+      const queue = apOwner ? apQRead(apOwner) : [];
+      const pendBadge = (id) => { const p = queue.find((e) => e.id === id); return !p ? "" : `<span class="jb-bd">⏳ ${p.del ? t("حذف در صف", "Delete queued") : t("تغییر در صف", "Change queued")}</span>`; };
+      const waiting = queue.filter((e) => e.create && !apList.some((a) => a.id === e.id)).map((e) => `<div class="jb-it">
+        <div class="ap-row">${apFig(e.create.character)}<b>${esc(e.create.name)}</b><span class="jb-bd">⚠️ ${e.blocked === "PERSONA_LIMIT" ? t("ذخیره نشده: سقف پر است", "Not saved: limit reached") : t("هنوز ذخیره نشده", "Not saved yet")}</span></div>
+        ${apLocked ? "" : `<div class="ag-actions">${btn("cancel", "لغو", "Cancel", e.id)}</div>`}</div>`).join("");
+      const rows = apList.map((a) => `<div class="jb-it">
+        <div class="ap-row">${apFig(a.character)}<b>${esc(a.name)}</b><span class="jb-bd">${apLocked ? t("غیرفعال", "Disabled") : apRunning(a) ? t("در حال اجرا", "Running") : a.paused ? t("متوقف", "Paused") : t("فعال", "Active")}</span>${pendBadge(a.id)}</div>
+        ${!apLocked && apEditId === a.id ? `<input class="jb-f" id="apRename" maxlength="24" value="${esc(a.name)}">` + btn("rename-ok", "ذخیره‌ی نام", "Save name", a.id, false) : ""}
+        ${apLocked || queue.find((e) => e.id === a.id)?.del ? "" : `<div class="ag-actions">${btn("open", "گفت‌وگو", "Chat", a.id, false)}${a.paused ? btn("resume", "ادامه", "Resume", a.id) : btn("pause", "توقف این ایجنت", "Stop agent", a.id)}${btn("rename", "تغییر نام", "Rename", a.id)}${btn("del", "حذف", "Delete", a.id)}</div>`}</div>`).join("");
+      const picks = AP_CHARS.map((c) => `<button type="button" class="ap-pick${c.id === apPick ? " on" : ""}" data-ap="pick" data-id="${c.id}" aria-pressed="${c.id === apPick}">${apFig(c.id)}<span>${t(c.fa, c.en)}</span></button>`).join("")
+        + `<button type="button" class="ap-pick" disabled><span class="ap-fig ap-soon">+</span><span>${t("کاراکتر بعدی", "Next character")}</span></button>`;
+      const retry = btn("retry", "تلاش دوباره", "Retry", "");
+      body.innerHTML = (apMode === "offline" ? `<div class="jb-it" role="status"><div class="ag-mut">${apOffCode === "NOT_AUTHENTICATED" ? t("نشست تمام شده؛ دوباره وارد حساب شو.", "Your session ended. Sign in again.") : t("📴 آفلاین: ارتباط با سرور نیست؛ آخرین کپی این دستگاه را می‌بینی.", "📴 Offline: showing this device's last copy.")}</div>${retry}</div>` : "")
+        + (apNote ? `<div class="jb-it" role="alert"><div class="ag-mut">⚠️ ${esc(apNote)}</div></div>` : "")
+        + (queue.length ? `<div class="jb-it"><div class="ag-mut">⏳ ${t("تغییرهایی که هنوز روی سرور ذخیره نشده: ", "Changes not saved on the server yet: ")}${queue.length}</div>${apMode === "offline" ? "" : retry}</div>` : "")
+        + (apLocked ? `<div class="jb-it"><div class="ag-mut">${apLockMsg()}</div>${btn("plans", "دیدن پلن‌ها", "See plans", "", false)}</div>` : "")
+        + rows + waiting + (rows || waiting || apMode === "offline" ? "" : `<div class="ag-mut">${t("هنوز ایجنتی نساخته‌ای.", "No agents yet.")}</div>`)
+        + (apLocked ? "" : `<div class="jb-it"><b>${t("ساخت ایجنت", "New agent")}</b><input class="jb-f" id="apName" maxlength="24" placeholder="${t("نام ایجنت", "Agent name")}"><div class="ap-picks">${picks}</div>${btn("create", "ساخت", "Create", "", false)}<div id="apUp"></div></div>`)
+        + (apLocked ? "" : `<div class="jb-it"><b>${t("توقف", "Stop")}</b><div class="ag-actions">${btn("stop-run", "۱. توقف مرحله‌ی جاری", "1. Stop current step")}${btn("stop-all", "۳. توقف کل تیم", "3. Stop the whole team")}</div><div class="ag-mut">${t("مرحله‌ی جاری یعنی کارِ در حال اجرا. ۲ (توقف یک ایجنت) کنار نام هر ایجنت است. کارهای زمان‌بندی‌شده‌ی روزانه از این‌جا متوقف نمی‌شوند.", "The current step is the running task. Level 2 is next to each agent. Daily scheduled tasks aren't stopped here.")}</div></div>`)
+        + `<div class="jb-it"><b>${t("مجوزها", "Permissions")}</b><div class="ag-mut">${t("کارهای آزاد (بعد از زدن «شروع»): خواندن صفحه، جستجو، آب‌وهوا، محاسبه و یادداشت.", "Free (after you tap Start): reading pages, search, weather, calculation and notes.")}</div><div class="ag-mut">${t("نیازمند تأیید جدا: خرید، پرداخت، ارسال، تماس، انتشار و حذف.", "Needs its own confirmation: buying, paying, sending, calling, publishing and deleting.")}</div></div>`
+        + (bg && bg.ignoring === false ? `<div class="jb-it"><div class="ag-mut">${t("برای اینکه کار زمان‌بندی‌شده سر وقت اجرا شود، سوورنو را از بهینه‌سازی باتری خارج کن.", "To run scheduled tasks on time, exempt Suvreno from battery optimization.")}</div><div class="ag-actions">${btn("bat-open", "باز کردن تنظیمات", "Open settings", "", false)}${btn("bat-guide", "راهنمای باتری", "Battery guide")}</div></div>` : "");
+      const nm = document.getElementById("apName"), rn = document.getElementById("apRename");
+      if (nm && oldName) nm.value = oldName;
+      if (rn && oldRename !== undefined) rn.value = oldRename;
+    }
+    async function apClick(e) {
+      const sh = document.getElementById("apSheet");
+      if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) { sh.style.display = "none"; return; }
+      const b = e.target.closest ? e.target.closest("button[data-ap]") : null; if (!b) return;
+      const act = b.getAttribute("data-ap"), id = b.getAttribute("data-id"), a = apList.find((x) => x.id === id);
+      if (act === "pick") { apPick = id; sh.querySelectorAll(".ap-pick[data-ap]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); return; }
+      if (act === "open" && a) { apOpen(a); return; }
+      if (act === "stop-run") { apStopRun(); return; }
+      if (act === "bat-open") { try { jbBgNative().bgOpen("optimization"); } catch { } return; }
+      if (act === "bat-guide") { sh.style.display = "none"; jbState.bgOpen = true; openJobsSheet("jobs"); return; }
+      if (act === "plans") { sh.style.display = "none"; openPage(); return; }
+      if (apLocked) { apRender(); return; }
+      if (act === "rename") { apEditId = apEditId === id ? "" : id; apRender(); return; }
+      b.disabled = true;
+      if (act === "retry") { apDelay = 30000; await apSync(); return; }
+      if (act === "create") {
+        if (apCreating) return;
+        const name = String(document.getElementById("apName").value || "").trim().slice(0, 24);
+        if (!name) { toast(t("برای ایجنت یک نام بنویس.", "Give the agent a name.")); b.disabled = false; return; }
+        /* همین ایجنت اگر در صف است، دوباره همان فرستاده می‌شود (تکراری ساخته نمی‌شود) */
+        const dup = apQRead(apOwner).find((x) => x.create && x.create.name === name && x.create.character === apPick);
+        const nid = dup ? dup.id : (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        apCreating = true;
+        let res; try { res = await apAct("create", nid, dup ? dup.create : { name, character: apPick, createdAt: Date.now(), paused: false }); }
+        finally { apCreating = false; }
+        const inp = document.getElementById("apName"); if (inp && (res.ok || res.queued)) inp.value = "";
+        apRender();
+        const up = document.getElementById("apUp");
+        if (up && res.r && res.r.error === "PERSONA_LIMIT") {
+          up.innerHTML = `<div class="ag-mut">${esc(apFailMsg("create", res.r, false))}</div>` + (res.r.paid ? "" : `<button type="button" class="jb-b">${t("دیدن پلن‌ها", "See plans")}</button>`);
+          const go = up.querySelector("button"); if (go) go.onclick = (ev) => { ev.stopPropagation(); sh.style.display = "none"; openPage(); };
+        }
+        return;
+      }
+      if (act === "cancel") await apAct("delete", id, {});
+      if (a && act === "rename-ok") {
+        const name = String(document.getElementById("apRename").value || "").trim().slice(0, 24);
+        if (name) { const res = await apAct("update", id, { name }); if (res.ok || res.queued) { apEditId = ""; apView(); } }
+      }
+      if (a && act === "pause") await apPause(a, true);
+      if (a && act === "resume") await apPause(a, false);
+      if (act === "stop-all") await apStopAll();
+      if (a && act === "del" && confirm(t("ایجنت «" + a.name + "» و تاریخچه‌ی چتش حذف شود؟", "Delete “" + a.name + "” and its chat history?"))) {
+        if (apRunning(a)) wgStop();
+        if ((await apAct("delete", id, {})).ok) apView(); // تاریخچه‌ی چت هم فقط بعد از موفقیت سرور پاک می‌شود
+      }
+      apRender();
+    }
+    (() => {
+      const team = document.getElementById("agTeamBtn"), back = document.getElementById("agBackBtn");
+      if (team) team.addEventListener("click", openTeamSheet);
+      if (back) back.addEventListener("click", () => { if (apChat()) apChat().exit(); });
+      document.addEventListener("suv:chatview", async () => {
+        const sid = String(window.AM_AI_SESSION_ID || "");
+        if (sid.startsWith("agt-") && !apBySid(sid)) { apView(); await apLoad(); }
+        apView();
+      });
+      new MutationObserver(() => { if (document.body.classList.contains("ap-room")) apView(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir"] });
+      window.addEventListener("online", () => { apDelay = 30000; apSync(); });
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && (apDue() || apMode === "offline")) apSync(); });
+      /* باز شدن برنامه: صف را بفرست و فهرست سرور را جای کپی محلی بگذار (تا آمدن شناسه‌ی حساب صبر می‌کند) */
+      let tries = 0;
+      const boot = () => { if (!findToken()) return; if (apUid()) apSync(); else if (++tries < 20) setTimeout(boot, 1500); };
+      setTimeout(boot, 0);
+    })();
     function deskAsk(o) {
       addCard((card) => {
         card.innerHTML = `<b>🤖 ${t("ایجنت یک سؤال دارد", "The agent has a question")}</b><div class="ag-task">${esc(o.text || "")}</div><textarea maxlength="600" style="width:100%;box-sizing:border-box;min-height:64px;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.12);color:inherit;font:inherit;line-height:1.8" placeholder="${t("جوابت را بنویس…", "Type your answer…")}"></textarea><div class="ag-actions"><button type="button" data-a="send">${t("ارسال جواب", "Send")}</button><button type="button" class="gh" data-a="stop">${t("توقف ایجنت", "Stop agent")}</button></div>`;
@@ -856,9 +1243,10 @@
       if (o.type === "ask" && dsk()) { deskAsk(o); return; }
       if (!chatRun) return;
       if (o.type === "step" && o.text) chatRun.note(o.text);
-      if (o.type === "done") { say("🤖 " + t("ایجنت: ", "Agent: ") + (o.text || t("کار تموم شد.", "Done."))); chatRun = null; }
-      else if (o.type === "error") { say("⚠️ " + (o.text || t("ایجنت متوقف شد.", "The agent stopped."))); chatRun = null; }
-      else if (o.type === "stopped") { say("⏹ " + t("ایجنت متوقف شد.", "The agent stopped.")); chatRun = null; }
+      const sid = chatRun.sid, say2 = (m) => { if (apChat()) apChat().sayTo(sid, m); else say(m); };
+      if (o.type === "done") { say2("🤖 " + t("ایجنت: ", "Agent: ") + (o.text || t("کار تموم شد.", "Done."))); chatRun = null; }
+      else if (o.type === "error") { say2("⚠️ " + (o.text || t("ایجنت متوقف شد.", "The agent stopped."))); chatRun = null; }
+      else if (o.type === "stopped") { say2("⏹ " + t("ایجنت متوقف شد.", "The agent stopped.")); chatRun = null; }
     }
     /* ---------- «تنظیمات ← ایجنت»: همه‌ی کنترل‌های ایجنت گوشی و کامپیوتر (دیگر در صفحه‌ی پلن‌ها نیست) ---------- */
     function openAgentSheet() {
@@ -1024,7 +1412,7 @@
       const stale = p.includes("stale"), gap = p.includes("gap");
       const testTxt = age < 0 ? t("هنوز هیچ بررسیِ پس‌زمینه‌ای ثبت نشده. اگر این اپ تازه نصب/وارد شده، چند دقیقه بعد دوباره باز کن.", "No background check recorded yet. If you just signed in, check again in a few minutes.")
         : t("آخرین بررسیِ پس‌زمینه: " + num(age) + " دقیقه پیش.", "Last background check: " + num(age) + " min ago.") + (stale ? t(" این زیادی است؛ احتمالاً سیستم گوشی اپ را بسته.", " That is too long; the phone may have stopped the app.") : "") + (Number(o.maxGapMs) > 0 ? "\n" + t("بزرگ‌ترین وقفه بین دو بررسی: " + num(Math.round(Number(o.maxGapMs) / 60000)) + " دقیقه (عادی: تا حدود ۵ دقیقه).", "Longest gap between checks: " + num(Math.round(Number(o.maxGapMs) / 60000)) + " min (normal: up to ~5).") + (gap ? t(" این بیشتر از عادی است.", " That is more than normal.") : "") : "");
-      body.innerHTML = `<button type="button" class="jb-b sec" data-jb="bgback">${t("← برگشت", "← Back")}</button>
+      body.innerHTML = `<button type="button" class="jb-b sec" data-jb="bgback">${t("← برگشت", "← Back")}</button><div id="jbMsg" class="jb-msg"></div>
         <div class="jb-it"><b>${t("چرا این مهم است؟", "Why this matters")}</b><div class="ag-mut">${t("آلارم، پیامک و تماسِ کارهای زمان‌بندی‌شده را اپ روی گوشی انجام می‌دهد. بعضی گوشی‌ها (" + v[0] + ") برای صرفه‌جویی باتری اپ را در پس‌زمینه می‌بندند و کار دیر یا هیچ‌وقت اجرا نمی‌شود. گوشی خاموش یا بدون اینترنت هم کاری انجام نمی‌دهد.", "Alarms, SMS and calls of scheduled tasks run on your phone. Some phones (" + v[1] + ") stop apps in the background to save battery, so a task may run late or never. A phone that is off or offline cannot run anything.")}</div></div>
         ${card(1, t("اجازه‌ی اعلان", "Notifications"), !!o.notif, t("بدون اعلان، آلارم صدا نمی‌دهد و نتیجه‌ی کارها را نمی‌بینی.", "Without notifications alarms stay silent and you won't see results."), mk("باز کردن تنظیمات اعلان", "Open notification settings", "notif"))}
         ${card(2, t("باتری: «بدون محدودیت»", "Battery: unrestricted"), !!o.ignoring, t("فهرست «بهینه‌سازی باتری» باز می‌شود. اگر فقط برنامه‌های محدود را نشان داد، بالای صفحه «همه‌ی برنامه‌ها» را بزن، سوورنو را پیدا کن و روی «بهینه نشود / Don't optimize» بگذار.", "The battery optimization list opens. If it only lists some apps, switch to All apps, find Suvreno and choose Don't optimize."), mk("باز کردن فهرست بهینه‌سازی باتری", "Open battery optimization list", "optimization"))}
@@ -1367,6 +1755,29 @@
         const v = S.view; await rsLoad(); await rsInboxLoad(v.id, v.filter); jbMsg(a === "rssend" ? t("ارسال شد ✅", "Sent ✅") : t("رد شد.", "Discarded."), "ok"); return;
       }
     }
+    /* هشدار باتری پیش از ثبت؛ true یعنی ثبت ادامه پیدا کند. */
+    function jbBatteryGate(el) {
+      const o = jbBgInfo(); if (!o || o.ignoring !== false) return true;
+      return new Promise((resolve) => {
+        const box = document.createElement("div"); box.className = "jb-it"; box.setAttribute("role", "alert");
+        box.innerHTML = `<div class="ag-mut">${t("برای اینکه کار زمان‌بندی‌شده سر وقت اجرا شود، سوورنو را از بهینه‌سازی باتری خارج کن.", "To run scheduled tasks on time, exempt Suvreno from battery optimization.")}</div><div class="ag-actions"><button type="button" class="jb-b">${t("باز کردن تنظیمات", "Open settings")}</button><button type="button" class="jb-b sec">${t("ادامه بدون این", "Continue without it")}</button></div><div class="jb-msg"></div>`;
+        const [openBtn, skipBtn] = box.querySelectorAll("button"), note = box.querySelector(".jb-msg");
+        const done = (go) => { document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); box.remove(); el.disabled = false; resolve(go); };
+        const check = () => {
+          if (document.visibilityState === "hidden") return;
+          if (!box.isConnected) { done(false); return; }
+          const now = jbBgInfo();
+          if (now && now.ignoring === true) { done(false); jbMsg(t("معافیت فعال شد؛ حالا دوباره دکمه‌ی ثبت را بزن.", "Exemption is on; now press the button again."), "ok"); }
+        };
+        openBtn.onclick = () => {
+          let r = null; try { r = JSON.parse(jbBgNative().bgOpen("optimization") || "{}"); } catch { }
+          if (!r || !r.ok) { note.className = "jb-msg bad"; note.textContent = t("نتوانستم تنظیمات را باز کنم؛ دستی از تنظیمات گوشی برو.", "Could not open settings; open them manually."); }
+        };
+        skipBtn.onclick = () => done(true);
+        document.addEventListener("visibilitychange", check); window.addEventListener("focus", check);
+        el.disabled = true; el.insertAdjacentElement("afterend", box);
+      });
+    }
     async function jbAction(el) {
       const a = el.getAttribute("data-jb"), id = el.getAttribute("data-id");
       try {
@@ -1379,6 +1790,7 @@
           jbState.prop = r.proposal; jbRenderJobs();
           jbMsg(r.proposal.needsDevice ? t("این کار به‌نظر نیاز به ورود به پنل دارد: اگر پنلت API دارد انتخابش کن؛ وگرنه روی دستگاهت اجرا می‌شود.", "Needs a panel login: choose a panel API if you have one; otherwise it runs on your device.") : (r.whenText ? t("زمان فهمیده‌شده (تهران): ", "Understood time (Tehran): ") + r.whenText + t(" — بررسی کن و «ثبت کار» را بزن.", " — check and press Schedule.") : t("زمان را خودت وارد کن.", "Please enter the time.")), "ok");
         } else if (a === "create") {
+          if (!(await jbBatteryGate(el))) return;
           const p = jbState.prop || {}, urls = String((document.getElementById("jbUrls") || {}).value || "").split(/\s+/).map((s) => s.trim()).filter(Boolean), pubMode = (document.getElementById("jbPub") || {}).value || "";
           el.disabled = true;
           const r = await plusCall({ mode: "plus-job-create", task: (document.getElementById("jbTask") || {}).value, date: (document.getElementById("jbDate") || {}).value, time: (document.getElementById("jbTime") || {}).value, repeat: (document.getElementById("jbRep") || {}).value, urls, apiId: (document.getElementById("jbApi") || {}).value || "", apiPaths: String((document.getElementById("jbApiPaths") || {}).value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean), kind: p.kind === "chain" ? "chain" : ((document.getElementById("jbApi") || {}).value ? "api_check" : (p.needsDevice ? "needs_login" : p.kind)), steps: p.kind === "chain" ? p.steps : undefined, title: p.title, publish: pubMode !== "", publishMode: pubMode, notifyEmail: !!((document.getElementById("jbMail") || {}).checked) }, 20000); el.disabled = false;
@@ -1397,6 +1809,7 @@
           if (!r || !r.ok) { if (r && r.needPlan) { jbState.ag.data.needPlan = true; jbState.ag.draft = null; jbRenderAgents(); return; } jbMsg((r && r.message) || t("نشد؛ دوباره امتحان کن.", "Failed; try again."), "bad"); return; }
           const d = jbState.ag.draft; d.preview = r.preview; d.plan = { kind: r.preview.kind, title: r.preview.title, task: r.preview.task, steps: r.preview.steps, urls: r.preview.urls }; jbRenderAgents();
         } else if (a === "agcreate") {
+          if (!(await jbBatteryGate(el))) return;
           const perms = [...document.querySelectorAll("[data-agperm]")].filter((c) => c.checked).map((c) => c.getAttribute("data-agperm")), p = jbAgCollect(), kind = jbState.ag.draft.preview && jbState.ag.draft.preview.kind;
           el.disabled = true; const r = await plusCall({ mode: "plus-agent-create", ...p, confirm: true, perms }, 40000);
           if (!r || !r.ok) { el.disabled = false; jbMsg((r && r.message) || t("ساخته نشد.", "Could not create."), "bad"); return; }
@@ -1561,7 +1974,7 @@
     const proPick = () => !!(isPlus() && state.planKey === "pro" && state.pro && Array.isArray(state.pro.models) && state.pro.models.length);
     function proCard() {
       if (!proOn()) return "";
-      const P = plansOf().pro, ms = (state.pro.models || []), credits = Math.round(Number(P.walletToman));
+      const P = plansOf().pro, ms = (state.pro.models || []).filter((m) => !m.soon), credits = Math.round(Number(P.walletToman));
       const names = ms.map((m) => esc(m.name)).join(" · ");
       const feats = [
         t(num(ms.length) + " مدل قوی در یک جا و سوئیچ آزاد بینشون", num(ms.length) + " top models in one place, switch freely"),
@@ -2194,7 +2607,7 @@ function packCard(K) {
     const lvItem = (id) => { const d = lvData(); return d ? (d.items.find((x) => x.id === id) || null) : null; };
     const lvAvail = () => !!(findToken() && ((lvData() && lvData().ready !== false) || proPick()));
     /* انتخابگر مدل Suvreno Pro: سرور فهرست و هزینه‌ی مدل‌ها را می‌دهد (state.pro.models)؛ کلاینت فقط نشان می‌دهد */
-    let proSel = ""; try { proSel = localStorage.getItem("SUV_PRO_MODEL") || ""; } catch {}
+    let proSel = ""; try { proSel = localStorage.getItem("SUV_PRO_MODEL") || ""; if (proSel === "sonnet") { proSel = "max"; localStorage.setItem("SUV_PRO_MODEL", proSel); } } catch {}
     const proList = () => (state.pro && Array.isArray(state.pro.models)) ? state.pro.models : [];
     const proItem = (id) => proList().find((m) => m.id === id) || null;
     const proCur = () => { const m = proItem(proSel); return (m && !m.soon) ? m : (proItem(state.pro && state.pro.def) || proList().find((m2) => !m2.soon) || proList()[0] || null); };
@@ -2272,7 +2685,7 @@ function packCard(K) {
           const m = lvMeta(it);
           h += '<button type="button" class="lv-row' + (it.id === lvSel ? " sel" : "") + (m.dim ? " dim" : "") + '" data-id="' + it.id + '"><span class="lv-t"><b>' + lvName(it.id) + "</b><small>" + lvDesc(it.id) + "</small></span>" + (m.txt ? '<span class="lv-m">' + m.txt + "</span>" : "") + "</button>";
         }
-        h += '<div class="lv-f">' + t("مدل‌های بالاتر قبل از جواب فکر می‌کنند و کندترند. هزینهٔ واقعیِ هر پیام بعد از جواب از اعتبارت کم می‌شود؛ Max فقط تا نیمهٔ اعتبار پلنت خرج می‌کند و بقیه برای پیام‌های عادی می‌ماند. اگر اعتبار یا سقف کافی نباشد، جواب با " + lvName("nova") + " داده می‌شود.", "Higher models think before answering and are slower. The real cost of each message is deducted after the reply; Max only spends up to about half of your plan credit and keeps the rest for regular messages. If credit or the limit isn't enough, " + lvName("nova") + " answers instead.") + '</div><button type="button" class="lv-x" data-id="x">' + t("بستن", "Close") + "</button>";
+        h += '<div class="lv-f">' + t("مدل‌های بالاتر قبل از جواب فکر می‌کنند و کندترند. هزینهٔ واقعیِ هر پیام بعد از جواب از اعتبارت کم می‌شود؛ Max فقط تا نیمهٔ اعتبار پلنت خرج می‌کند و بقیه برای پیام‌های عادی می‌ماند. اگر اعتبار یا سقف کافی نباشد، پیام ارسال نمی‌شود و چیزی کم نمی‌شود.", "Higher models think before answering and are slower. The real cost of each message is deducted after the reply; Max only spends up to about half of your plan credit and keeps the rest for regular messages. If credit or the limit isn't enough, the message isn't sent and nothing is charged.") + '</div><button type="button" class="lv-x" data-id="x">' + t("بستن", "Close") + "</button>";
         if (proOn()) h = h.replace('<button type="button" class="lv-x"', '<button type="button" class="lv-row" data-id="pro"><span class="lv-t"><b>🚀 Suvreno Pro</b><small>' + t("Claude، GPT و Gemini، همه در یک جا · ۱۰ مدل قوی", "Claude, GPT and Gemini in one place · 10 strong models") + '</small></span><span class="lv-m">' + t("مشاهده", "View") + '</span></button><button type="button" class="lv-x"');
         s.innerHTML = h; document.body.appendChild(s);
         s.addEventListener("click", (e) => {
@@ -2442,7 +2855,7 @@ function packCard(K) {
               res = pr; lvApplyTrial(j.trial); queueTag(j.engineLabel, j.engineTier);
               if (j.freeCredits && j.freeCredits.spent > 0) { const fc = j.freeCredits; setTimeout(() => toast(t("از اعتبار روزانهٔ رایگانت " + num(fc.spent) + " کم شد" + (fc.left != null ? " · " + num(fc.left) + " مونده" : ""), num(fc.spent) + " of your free daily credit used" + (fc.left != null ? " · " + num(fc.left) + " left" : "")), 5000), 1200); try { refreshStatus(); } catch {} }
               if (lvTrialLeft() <= 0) setTimeout(() => planSheet(t("این آخرین تست رایگانِ مدل Reason در این هفته بود. برای استفادهٔ بدون محدودیتِ هفتگی، پلن‌ها و بسته‌های اعتبار رو ببین.", "That was your last free Reason trial this week. See plans and credit packs for use without the weekly limit."), true), 2500);
-            } else if (j && (j.error === "REASON_TRIAL_LIMIT" || j.error === "REASON_TRIAL_BUSY" || j.error === "REASON_TRIAL_NO_CREDIT")) { lvApplyTrial(j.trial); if (j.message) toast(j.message, 5000); }
+            } else if (j && (j.error === "REASON_TRIAL_LIMIT" || j.error === "REASON_TRIAL_BUSY" || j.error === "REASON_TRIAL_NO_CREDIT")) { res = pr; lvApplyTrial(j.trial); if (j.message) toast(j.message, 5000); }
             else if (j && j.ok === false && (j.error === "MESSAGE_TOO_LONG" || j.error === "LEVEL_BUSY")) { res = pr; }
             else if (j && j.error === "PLUS_PASSTHROUGH") { refreshStatus(); }
           } catch (e) { if (e && e.name === "AbortError") throw e; }

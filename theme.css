@@ -1002,3 +1002,34 @@ html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble
 @keyframes sxScan{from{transform:translateY(2%)}to{transform:translateY(96%)}}
 @keyframes sxSpin{to{transform:rotate(360deg)}}
 html body .bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble.am-image-work-bubble{height:auto!important;max-height:none!important;aspect-ratio:auto!important;flex-shrink:0;justify-content:flex-start!important;padding-block:10px 14px!important}
+
+/* ===== چت ایجنت (فاز ب): فقط transform و opacity متحرک‌اند ===== */
+.ap-back-btn[hidden],.ap-sugs[hidden]{display:none}
+/* لایه‌ی لوگوی وسط هدر نباید لمس این دو دکمه را بگیرد */
+#agBackBtn,#agTeamBtn{position:relative;z-index:5}
+.ap-hero{display:flex;flex-direction:column;align-items:center;gap:10px;margin:auto;padding:24px 0;text-align:center}
+.ap-fig{display:inline-block;width:40px;height:40px;flex:none}
+.ap-fig svg{display:block;width:100%;height:100%}
+.ap-hero .ap-fig{width:132px;height:132px}
+.ap-row{display:flex;align-items:center;gap:10px}
+.ap-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:10px 0}
+.ap-pick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid rgba(127,127,127,.35);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.ap-pick.on{border-color:var(--ac1);background:rgba(var(--ac1-rgb),.14)}
+.ap-pick:disabled{opacity:.45;cursor:default}
+.ap-soon{font-size:26px;line-height:40px}
+.ap-sugs{display:flex;gap:6px;overflow-x:auto;padding:0 2px 8px;scrollbar-width:none}
+.ap-sug{flex:none;padding:7px 12px;border:1px solid rgba(var(--ac1-rgb),.45);border-radius:999px;background:var(--surface,#10151c);color:inherit;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){
+  .ap-in-pop{animation:apPop 2s ease-out both}
+  .ap-in-rise{animation:apRise 2s ease-out both}
+  .ap-in-drop{animation:apDrop 2s ease-out both}
+  .ap-in-slide{animation:apSlide 2s ease-out both}
+  .ap-in-swing{animation:apSwing 2s ease-out both}
+  .ap-in-spin{animation:apSpin 2s ease-out both}
+}
+@keyframes apPop{0%{opacity:0;transform:scale(.4)}45%{opacity:1;transform:scale(1.12)}65%{transform:scale(.95)}100%{opacity:1;transform:none}}
+@keyframes apRise{0%{opacity:0;transform:translateY(40px)}50%{opacity:1;transform:translateY(-8px)}100%{opacity:1;transform:none}}
+@keyframes apDrop{0%{opacity:0;transform:translateY(-50px)}45%{opacity:1;transform:translateY(6px)}65%{transform:translateY(-4px)}100%{opacity:1;transform:none}}
+@keyframes apSlide{0%{opacity:0;transform:translateX(-60px)}50%{opacity:1;transform:translateX(8px)}100%{opacity:1;transform:none}}
+@keyframes apSwing{0%{opacity:0;transform:rotate(-22deg)}30%{opacity:1;transform:rotate(16deg)}55%{transform:rotate(-9deg)}75%{transform:rotate(4deg)}100%{opacity:1;transform:none}}
+@keyframes apSpin{0%{opacity:0;transform:rotate(-200deg) scale(.3)}60%{opacity:1;transform:rotate(10deg) scale(1.05)}100%{opacity:1;transform:none}}

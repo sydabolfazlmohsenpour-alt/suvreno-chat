@@ -26,7 +26,7 @@
   </script>
 
   <link rel="stylesheet" href="style.css?v=33">
-  <link rel="stylesheet" href="theme.css?v=15">
+  <link rel="stylesheet" href="theme.css?v=17">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" id="favIcon" href="logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" id="touchIcon" href="logo.svg">
@@ -66,6 +66,7 @@
       <button class="icon-btn sidebar-toggle-btn" id="sidebarToggleBtn" type="button" aria-label="باز کردن منو">
         <span class="two-lines"><i></i><i></i></span>
       </button>
+      <button class="icon-btn ap-back-btn" id="agBackBtn" type="button" aria-label="برگشت به چت اصلی" hidden>→</button>
     </div>
 
     <div class="brand-logo-wrap" id="headerLogoWrap">
@@ -79,6 +80,7 @@
     </div>
 
     <div class="header-right">
+      <button class="icon-btn" id="agTeamBtn" type="button" aria-label="ایجنت‌ها" title="ایجنت‌ها">🤖</button>
       <button class="icon-btn new-chat-header-btn" id="newChatHeaderBtn" type="button" aria-label="گفت‌وگوی جدید">
         <span class="plus-icon">＋</span>
       </button>
@@ -192,6 +194,7 @@
     </div>
 
     <section class="composer-wrap">
+      <div class="ap-sugs" id="agSugs" hidden></div>
       <div class="composer">
         <button class="round-action send-btn" id="sendBtn" aria-label="ارسال" type="button">
           <span class="send-icon">➤</span>
@@ -665,8 +668,8 @@
 </script>
 
 <script src="logo-data.js?v=5"></script>
-<script src="script.js?v=63"></script>
-<script src="plus.js?v=51"></script>
+<script src="script.js?v=67"></script>
+<script src="plus.js?v=55"></script>
 <script src="thinking.js?v=4"></script>
 <script src="theme.js?v=5"></script>
 <script src="theme-color.js?v=5"></script>
