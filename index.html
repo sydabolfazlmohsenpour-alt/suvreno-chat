@@ -25,8 +25,8 @@
   }catch(e){}});})();
   </script>
 
-  <link rel="stylesheet" href="style.css?v=33">
-  <link rel="stylesheet" href="theme.css?v=17">
+  <link rel="stylesheet" href="style.css?v=101">
+  <link rel="stylesheet" href="theme.css?v=101">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" id="favIcon" href="logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" id="touchIcon" href="logo.svg">
@@ -80,7 +80,6 @@
     </div>
 
     <div class="header-right">
-      <button class="icon-btn" id="agTeamBtn" type="button" aria-label="ایجنت‌ها" title="ایجنت‌ها">🤖</button>
       <button class="icon-btn new-chat-header-btn" id="newChatHeaderBtn" type="button" aria-label="گفت‌وگوی جدید">
         <span class="plus-icon">＋</span>
       </button>
@@ -194,6 +193,7 @@
     </div>
 
     <section class="composer-wrap">
+      <div class="ch-status" id="agStatus" role="status" hidden></div>
       <div class="ap-sugs" id="agSugs" hidden></div>
       <div class="composer">
         <button class="round-action send-btn" id="sendBtn" aria-label="ارسال" type="button">
@@ -433,9 +433,9 @@
     </div>
   </div>
 
-  <div class="modal" id="settingsModal">
+  <div class="sv-page" id="settingsModal">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><button class="sv-btn sv-x" type="button" aria-label="بستن" id="closeSettingsModal">×</button></div>
     <div class="modal-card settings-modal-card">
-      <button class="modal-close" id="closeSettingsModal" type="button">×</button>
       <h2 data-i18n="settings.title">⚙️ تنظیمات Suvreno</h2>
 
       <div class="settings-section">
@@ -547,6 +547,16 @@
         <button class="clear-memory" id="settingsCapsBtn" type="button">📱 قابلیت‌های Suvreno و دسترسی به گوشی</button>
       </div>
 
+      <div class="settings-section" id="agentSetSec">
+        <div class="id-box-label" data-i18n="settings.agent">🤖 ایجنت</div>
+        <button class="clear-memory" id="agSetAgentBtn" type="button" data-i18n="settings.agentPhone">🤖 ایجنت گوشی و کامپیوتر</button>
+        <button class="clear-memory" id="agSetJobsBtn" type="button" style="margin-top:8px" data-i18n="settings.agentJobs">⏰ کارهای زمان‌بندی‌شده و شناخت من</button>
+        <button class="clear-memory" id="agSetTeamBtn" type="button" style="margin-top:8px" data-i18n="settings.agentTeam">🤖 ایجنت‌های اختصاصی</button>
+        <button class="clear-memory" id="agSetLinksBtn" type="button" style="margin-top:8px" data-i18n="settings.links">🔌 اتصال‌ها</button>
+        <button class="clear-memory" id="agSetMeBtn" type="button" style="margin-top:8px" data-i18n="settings.personal">👤 شخصی</button>
+        <button class="clear-memory" id="agSetQuotaBtn" type="button" style="margin-top:8px" data-i18n="settings.quota">📊 سهمیه‌ها</button>
+      </div>
+
       <div class="settings-section">
         <div class="id-box-label" data-i18n="settings.privacy">حریم‌خصوصی</div>
         <button class="clear-memory" id="settingsMemoryBtn" type="button" data-i18n="settings.manageMemory">🧠 مدیریت حافظه</button>
@@ -563,6 +573,31 @@
     </div>
   </div>
 
+  <div class="sv-page" id="pgAgent">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><b data-i18n="page.agent">ایجنت</b><button class="sv-btn sv-x" type="button" aria-label="بستن">×</button></div>
+    <div class="sv-tabs"><button type="button" data-sv="phone" data-i18n="page.phone">گوشی و کامپیوتر</button><button type="button" data-sv="team" data-i18n="page.team">اختصاصی</button></div>
+    <div class="sv-body"></div>
+  </div>
+  <div class="sv-page" id="pgJobs">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><b data-i18n="page.jobs">کارها</b><button class="sv-btn sv-x" type="button" aria-label="بستن">×</button></div>
+    <div class="sv-body"></div>
+  </div>
+  <div class="sv-page" id="pgLinks">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><b data-i18n="page.links">اتصال‌ها</b><button class="sv-btn sv-x" type="button" aria-label="بستن">×</button></div>
+    <div class="sv-body"></div>
+  </div>
+  <div class="sv-page" id="pgMe">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><b data-i18n="page.me">شخصی</b><button class="sv-btn sv-x" type="button" aria-label="بستن">×</button></div>
+    <div class="sv-body"></div>
+  </div>
+  <div class="sv-page" id="pgQuota">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><b data-i18n="page.quota">سهمیه‌ها</b><button class="sv-btn sv-x" type="button" aria-label="بستن">×</button></div>
+    <div class="sv-body"></div>
+  </div>
+  <div class="sv-page" id="pgFb">
+    <div class="sv-bar"><button class="sv-btn sv-back" type="button" aria-label="بازگشت">←</button><b data-i18n="page.fb">نظر و پیشنهاد</b><button class="sv-btn sv-x" type="button" aria-label="بستن">×</button></div>
+    <div class="sv-body"></div>
+  </div>
   <div class="modal" id="capsModal">
     <div class="modal-card settings-modal-card caps-card">
       <button class="modal-close" id="closeCapsModal" type="button">×</button>
@@ -667,24 +702,24 @@
     if(window.__suvApplyFs)window.__suvApplyFs();mark()});mark();})();
 </script>
 
-<script src="logo-data.js?v=5"></script>
-<script src="script.js?v=67"></script>
-<script src="plus.js?v=55"></script>
-<script src="thinking.js?v=4"></script>
-<script src="theme.js?v=5"></script>
-<script src="theme-color.js?v=5"></script>
-<script src="games.js?v=6"></script>
-<script src="games3d.js?v=3"></script>
-<script src="council.js?v=2"></script>
-<script src="tickets.js?v=5"></script>
-<script src="app-promo.js?v=4" defer></script>
-<script src="vn-orb.js?v=4" defer></script>
-<script src="app-update-notice.js?v=1" defer></script>
-<script src="new-chat-btn.js?v=1" defer></script>
-<script src="samples.js?v=3" defer></script>
-<script src="sitebuilder.js?v=4" defer></script>
-<script src="site-ui.js?v=6" defer></script>
-<script src="announce.js?v=1" defer></script>
+<script src="logo-data.js?v=101"></script>
+<script src="script.js?v=101"></script>
+<script src="plus.js?v=101"></script>
+<script src="thinking.js?v=101"></script>
+<script src="theme.js?v=101"></script>
+<script src="theme-color.js?v=101"></script>
+<script src="games.js?v=101"></script>
+<script src="games3d.js?v=101"></script>
+<script src="council.js?v=101"></script>
+<script src="tickets.js?v=101"></script>
+<script src="app-promo.js?v=101" defer></script>
+<script src="vn-orb.js?v=101" defer></script>
+<script src="app-update-notice.js?v=101" defer></script>
+<script src="new-chat-btn.js?v=101" defer></script>
+<script src="samples.js?v=101" defer></script>
+<script src="sitebuilder.js?v=101" defer></script>
+<script src="site-ui.js?v=101" defer></script>
+<script src="announce.js?v=101" defer></script>
 
 <script>
   /* ===========================================================

@@ -4312,3 +4312,56 @@ html .composer.am-open .send-btn{margin-inline-end:0}
 @keyframes amStepSpin{ to{ transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce){ .am-step::before{ animation:none; } }
 .am-step.done::before{ content:"✓"; width:auto; height:auto; border:0; animation:none; color:#7b4dff; }
+
+/* صفحه‌های تمام‌صفحه (تنظیمات، ایجنت، سهمیه) */
+.sv-page{position:fixed;inset:0;z-index:190;display:none;overflow-y:auto;overscroll-behavior:contain;background:var(--bg,#050b18);padding:env(safe-area-inset-top,0px) 12px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.sv-page.show{display:block}
+.sv-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;background:var(--bg,#050b18)}
+.sv-bar b{flex:1;text-align:center;font-size:17px}
+.sv-btn{width:40px;height:40px;border-radius:12px;font-size:22px;line-height:1;cursor:pointer;color:inherit}
+.sv-page .sv-body,.sv-page .sv-tabs,.sv-page .settings-modal-card,.sv-page .sv-bar{width:100%;max-width:640px;margin-left:auto;margin-right:auto}
+.sv-page .settings-modal-card{max-height:none;overflow:visible;box-shadow:none;border:0;background:transparent;padding:0;animation:none;transform:none}
+.sv-page .settings-section{margin-top:18px}
+.sv-page .ag-ov{position:static;display:block;background:none;padding:0;z-index:auto}
+.sv-page .ag-ov[hidden],.sv-page .jb-tabs button[hidden]{display:none}
+.sv-page .ag-box{width:100%;max-height:none;overflow:visible;border:0;box-shadow:none;background:transparent;padding:6px 0}
+.sv-page .ag-box>h3,.sv-page .ag-x,.sv-page #closeFbModal,.sv-page .sv-fb h2{display:none}
+#pgLinks #jbSheet .ag-box>.pp-mut,#pgMe #jbSheet .ag-box>.pp-mut{display:none}
+.sv-tabs{display:flex;gap:8px;margin-top:6px}
+.sv-tabs button{flex:1;padding:10px;border-radius:12px;font:inherit;cursor:pointer;color:inherit}
+.sv-row{display:flex;justify-content:space-between;padding:12px 14px;margin-top:8px;border-radius:14px;border:1px solid rgba(127,127,127,.3)}
+
+/* ---------- حرکت کاراکترهای ایجنت: فقط transform و opacity ---------- */
+.ch{position:relative;--n:1}
+.ch-live{--n:infinite}
+.ch-m{display:block;position:relative;width:100%;height:100%;animation:chBreath 4s ease-in-out infinite}
+.ch-m img,.ch-p{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ch-mouth,.ch-lid{position:absolute;display:block;border-radius:50%;opacity:0;pointer-events:none}
+.ch-mouth{left:66.5%;top:47%;width:7%;height:8%;background:#5a1630}
+.ch-lid{background:#060b25;width:15%;height:11%}
+.ch-lid.l{left:42.5%;top:38.5%}.ch-lid.r{left:64%;top:35%}
+.ch-robot .ch-m>img:not(.ch-p){clip-path:polygon(0 0,42% 0,42% 16%,56% 16%,56% 0,100% 0,100% 100%,0 100%)}
+.ch-robot .ch-p{clip-path:inset(0 44% 81% 42%)}
+.ch-owl .ch-p{clip-path:polygon(22% 60%,35% 58%,37% 68%,30% 77%,19% 79%);transform-origin:34% 61%}
+.ch-penguin .ch-p{clip-path:polygon(70% 72%,87% 68%,90% 80%,80% 85%,72% 83%);transform-origin:73% 68%}
+.ch.go .ch-m{animation:var(--a) 3.2s ease-in-out var(--n)}
+.ch.go .ch-p,.ch.go .ch-mouth,.ch.go .ch-lid{animation:var(--b) 3.2s ease-in-out var(--n)}
+.ch-owl{--a:chOwl;--b:chWing}.ch-cat{--a:chCat;--b:chYawn}.ch-robot{--a:chRobot;--b:none}
+.ch-star{--a:chStar}.ch-penguin{--a:chSway;--b:chWave}.ch-fox{--a:chFox}
+.ch-robot.go .ch-p{animation-name:chAntenna}.ch-robot.go .ch-lid{animation-name:chBlink}
+@keyframes chBreath{0%,100%{transform:none}50%{transform:scale(1.025)}}
+@keyframes chRobot{0%,100%{transform:none}30%{transform:translateY(1%) scale(1.02)}}
+@keyframes chOwl{0%,55%,100%{transform:none}20%,40%{transform:rotate(-13deg) scaleX(.94)}}
+@keyframes chWing{0%,55%,80%,100%{transform:none}67%{transform:rotate(17deg)}}
+@keyframes chCat{0%,100%{transform:none}22%{transform:translateY(-6%) scale(.93,1.12)}40%{transform:translateY(3%) scale(1.07,.93)}55%{transform:none}70%{transform:rotate(-3deg) scale(1.02)}}
+@keyframes chYawn{0%,56%,88%,100%{opacity:0;transform:scale(.2)}66%,78%{opacity:1;transform:scale(1)}}
+@keyframes chAntenna{0%,50%,100%{transform:none}12%,36%{transform:translateY(-3%)}24%{transform:translateY(1.5%)}}
+@keyframes chBlink{0%,60%,70%,100%{opacity:0}63%,67%{opacity:1}}
+@keyframes chStar{0%{transform:rotate(0)}55%,70%,82%,94%,100%{transform:rotate(720deg)}76%,88%{transform:rotate(720deg) scale(1.12);opacity:.45}}
+@keyframes chSway{0%,100%{transform:none}20%{transform:rotate(-7deg)}45%{transform:rotate(7deg)}70%{transform:rotate(-3deg)}}
+@keyframes chWave{0%,45%,95%,100%{transform:none}55%,75%{transform:rotate(-18deg)}65%,85%{transform:rotate(-4deg)}}
+@keyframes chFox{0%,100%{transform:none}18%,32%{transform:rotate(11deg)}48%,62%{transform:translate(-7%,4%) rotate(-4deg)}74%{transform:rotate(3deg)}82%{transform:rotate(-3deg)}90%{transform:rotate(2deg)}}
+html.ch-lite .ch:not(.go) .ch-m{animation:none}
+html.ch-lite .ch.go .ch-m,html.ch-lite .ch.go .ch-m>*{animation-timing-function:steps(5);animation-duration:4.8s}
+html.ch-paused .ch-m,html.ch-paused .ch-m>*{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.ch .ch-m,.ch .ch-m>*{animation:none!important}}

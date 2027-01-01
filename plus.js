@@ -855,19 +855,23 @@
     window.SuvAgentChat = { route: agentRoute };
 
     /* ================= چت اختصاصی ایجنت (فاز ب) ================= */
-    /* هر کاراکتر: شناسه، نام، حرکت ورود (کلاس CSS در theme.css) و SVG داخلی */
-    const apSvg = (body) => `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${body}</svg>`;
-    const apEyes = (y) => `<circle cx="39" cy="${y}" r="5" fill="#10151c"/><circle cx="61" cy="${y}" r="5" fill="#10151c"/>`;
-    const AP_CHARS = [
-      { id: "robot", fa: "ربات", en: "Robot", anim: "pop", svg: apSvg(`<rect x="47" y="8" width="6" height="16" rx="3" fill="#8fa3b8"/><circle cx="50" cy="9" r="6" fill="#2de2c8"/><rect x="18" y="24" width="64" height="58" rx="18" fill="#8fa3b8"/><rect x="28" y="36" width="44" height="26" rx="12" fill="#e8f1f8"/>${apEyes(49)}<rect x="38" y="70" width="24" height="5" rx="2.5" fill="#10151c"/>`) },
-      { id: "cat", fa: "گربه", en: "Cat", anim: "rise", svg: apSvg(`<path d="M20 45L24 12L45 30Z M80 45L76 12L55 30Z" fill="#f2a65a"/><circle cx="50" cy="55" r="33" fill="#f2a65a"/>${apEyes(50)}<path d="M45 63h10l-5 6Z" fill="#c2556b"/><path d="M14 60h18M14 70l18-4M86 60H68M86 70l-18-4" stroke="#10151c" stroke-width="2"/>`) },
-      { id: "owl", fa: "جغد", en: "Owl", anim: "drop", svg: apSvg(`<path d="M20 20L38 26H62L80 20V62C80 80 66 92 50 92S20 80 20 62Z" fill="#8b6fd1"/><circle cx="37" cy="45" r="14" fill="#fff"/><circle cx="63" cy="45" r="14" fill="#fff"/>${apEyes(45)}<path d="M43 58h14l-7 11Z" fill="#f5b942"/>`) },
-      { id: "fox", fa: "روباه", en: "Fox", anim: "slide", svg: apSvg(`<path d="M14 14L42 30H58L86 14L82 58L50 92L18 58Z" fill="#e8713c"/><path d="M18 58L40 62L50 92Z M82 58L60 62L50 92Z" fill="#fff3e8"/>${apEyes(50)}<circle cx="50" cy="84" r="6" fill="#10151c"/>`) },
-      { id: "penguin", fa: "پنگوئن", en: "Penguin", anim: "swing", svg: apSvg(`<ellipse cx="50" cy="52" rx="32" ry="40" fill="#2f4a63"/><ellipse cx="50" cy="60" rx="21" ry="29" fill="#fff"/>${apEyes(36)}<path d="M42 45h16l-8 10Z" fill="#f5b942"/><ellipse cx="38" cy="92" rx="11" ry="5" fill="#f5b942"/><ellipse cx="62" cy="92" rx="11" ry="5" fill="#f5b942"/>`) },
-      { id: "star", fa: "ستاره", en: "Star", anim: "spin", svg: apSvg(`<path d="M50 6L62 36L94 38L69 58L78 90L50 72L22 90L31 58L6 38L38 36Z" fill="#f7c948" stroke="#f7c948" stroke-width="5" stroke-linejoin="round"/>${apEyes(50)}<path d="M41 61q9 8 18 0" fill="none" stroke="#10151c" stroke-width="3" stroke-linecap="round"/>`) },
-    ];
+    /* هر کاراکتر: شناسه و نام؛ تصویر در assets/characters و حرکت در style.css */
+    const AP_CHARS = [["robot", "ربات", "Robot"], ["fox", "روباه", "Fox"], ["cat", "گربه", "Cat"], ["owl", "جغد", "Owl"], ["star", "ستاره", "Star"], ["penguin", "پنگوئن", "Penguin"]].map(([id, fa, en]) => ({ id, fa, en }));
     const apChar = (id) => AP_CHARS.find((c) => c.id === id) || AP_CHARS[0];
-    const apFig = (id, intro) => { const c = apChar(id); return `<span class="ap-fig${intro ? " ap-in-" + c.anim : ""}">${c.svg}</span>`; };
+    /* لایه‌ی دوم: فقط برای جزئی که جدا حرکت می‌کند (آنتن، چشمک، خمیازه، بال، دست) */
+    const apFig = (id, live, big) => {
+      const c = apChar(id).id, src = `assets/characters/char_${c}_${big ? 384 : 256}.webp`, img = (k) => `<img${k ? ` class="${k}"` : ""} src="${src}" alt="" draggable="false" decoding="async">`;
+      const part = c === "owl" || c === "penguin" || c === "robot" ? img("ch-p") : c === "cat" ? `<i class="ch-mouth"></i>` : "";
+      return `<span class="ap-fig ch ch-${c}${live ? " ch-live go" : ""}"><span class="ch-m">${img("")}${part}${c === "robot" ? `<i class="ch-lid l"></i><i class="ch-lid r"></i>` : ""}</span></span>`;
+    };
+    function apPlay(e) {
+      const f = e.target.closest?.(".ap-pick")?.querySelector(".ch");
+      f?.classList.add("go");
+    }
+    function apPlayEnd(e) { if (e.target.classList?.contains("ch-m")) { const f = e.target.parentElement; if (!f.classList.contains("ch-live")) f.classList.remove("go"); } }
+    /* گوشی ضعیف: حرکت سبک‌تر؛ برنامه در پس‌زمینه: توقف */
+    if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) document.documentElement.classList.add("ch-lite");
+    document.addEventListener("visibilitychange", () => document.documentElement.classList.toggle("ch-paused", document.hidden));
 
     /* ---------- داده: سرور منبع اصلی است؛ localStorage فقط کپی نمایش + صف تلاش دوباره (جدا برای هر حساب) ---------- */
     let apList = [], apOwner = "", apMode = "", apPick = "robot", apEditId = "", apWantsBattery = false, apLocked = false;
@@ -1018,7 +1022,7 @@
     }
     function apRepaint() {
       const sh = document.getElementById("apSheet");
-      if (sh && sh.style.display !== "none") apRender();
+      if (sh && sh.isConnected) apRender();
       if (document.body.classList.contains("ap-room")) apView();
     }
     async function apSync() { await apLoad(); apRepaint(); }
@@ -1048,7 +1052,9 @@
     function apView() {
       const sid = String(window.AM_AI_SESSION_ID || ""), room = sid.startsWith("agt-"), a = room ? apBySid(sid) : null;
       const input = document.getElementById("messageInput"), back = document.getElementById("agBackBtn"), sugs = document.getElementById("agSugs"), msgs = document.getElementById("messages");
-      const old = document.getElementById("agHero"); if (old) old.remove();
+      const old = document.getElementById("agHero");
+      const key = room && a && msgs && !msgs.querySelector(".message") ? [sid, a.character, a.name, apMode].join("|") : "";
+      if (old && old.dataset.k !== key) old.remove();
       if (back) back.hidden = !room;
       if (sugs) sugs.hidden = !room;
       document.body.classList.toggle("ap-room", room);
@@ -1062,22 +1068,40 @@
           input.placeholder = (apChat() && apChat().tr("chat.composerPlaceholder")) || t("از سوورنو بپرس...", "Ask Suvreno...");
         }
       }
-      if (room && a && msgs && !msgs.querySelector(".message")) {
-        const h = document.createElement("div"); h.id = "agHero"; h.className = "ap-hero";
-        h.innerHTML = apFig(a.character, apViewSid !== sid) + `<b>${esc(a.name)}</b>` + (apMode === "offline" ? `<div class="ag-mut">📴 ${t("آفلاین", "Offline")}</div>` : "");
+      if (key && !document.getElementById("agHero")) {
+        const h = document.createElement("div"); h.id = "agHero"; h.className = "ap-hero"; h.dataset.k = key;
+        h.innerHTML = apFig(a.character, true, true) + `<b>${esc(a.name)}</b>` + (apMode === "offline" ? `<div class="ag-mut">📴 ${t("آفلاین", "Offline")}</div>` : "");
         msgs.appendChild(h);
       }
       if (room && apViewSid !== sid) apChips((apChat() && apChat().lastUser()) || "");
       apViewSid = room && a ? sid : "";
+      apStatus();
+      if (room && !apStTimer) apStTimer = setInterval(apStatus, 700);
+      else if (!room && apStTimer) { clearInterval(apStTimer); apStTimer = 0; }
+    }
+    /* وضعیت بالای نوار پیام: فقط وقتی ایجنت در حال کار است و صفحه خالی نیست */
+    let apBusy = "", apStTimer = 0;
+    function apStatus() {
+      const box = document.getElementById("agStatus"); if (!box) return;
+      const sid = String(window.AM_AI_SESSION_ID || ""), a = sid.startsWith("agt-") ? apBySid(sid) : null;
+      const on = !!a && (apBusy === sid || apRunning(a)) && !!document.querySelector("#messages .message");
+      const key = on ? [sid, a.character, a.name, isEn()].join("|") : "";
+      if (box.dataset.k === key) return;
+      box.dataset.k = key; box.hidden = !on;
+      box.innerHTML = on ? apFig(a.character, true) + `<span>${esc(a.name)} ${t("در حال کار…", "is working…")}</span>` : "";
     }
     async function apOpen(a) {
       const c = apChat(); if (!c) return;
       if (!c.open(apSid(a))) { toast(t("صبر کن پیام قبلی تمام شود.", "Wait for the previous message.")); return; }
-      const sh = document.getElementById("apSheet"); if (sh) sh.style.display = "none";
+      window.SuvrenoPages.closeAll();
     }
 
     /* ---------- ارسال پیام در چت ایجنت: بدون فیلتر AG_LOOKS ---------- */
     async function apSend(text, o) {
+      apBusy = String(window.SuvChat?.sid() || ""); apStatus();
+      try { await apSendRun(text, o); } finally { apBusy = ""; apStatus(); }
+    }
+    async function apSendRun(text, o) {
       const c = apChat(), sid = c.sid(), reply = (m) => c.sayTo(sid, m);
       await apLoad(); // هر پیام: وضعیت تازه‌ی پلن
       const a = apBySid(sid);
@@ -1124,10 +1148,10 @@
         sh = document.createElement("div"); sh.id = "apSheet"; sh.className = "ag-ov";
         sh.innerHTML = `<div class="ag-box"><button type="button" class="ag-x" aria-label="close">×</button><h3>🤖 ${t("ایجنت‌ها", "Agents")}</h3><div id="apBody"></div></div>`;
         sh.addEventListener("click", apClick);
-        document.body.appendChild(sh);
+        sh.addEventListener("click", apPlay); sh.addEventListener("pointerover", apPlay); sh.addEventListener("animationend", apPlayEnd);
       }
       sh.firstElementChild.dir = isEn() ? "ltr" : "rtl";
-      sh.style.display = "flex";
+      svHost("pgAgent", sh, "team");
       document.getElementById("apBody").textContent = t("در حال خواندن…", "Loading…");
       const loading = apLoad(); // کپی محلی همین الان آماده است
       if (apList.length) apRender();
@@ -1148,8 +1172,7 @@
         <div class="ap-row">${apFig(a.character)}<b>${esc(a.name)}</b><span class="jb-bd">${apLocked ? t("غیرفعال", "Disabled") : apRunning(a) ? t("در حال اجرا", "Running") : a.paused ? t("متوقف", "Paused") : t("فعال", "Active")}</span>${pendBadge(a.id)}</div>
         ${!apLocked && apEditId === a.id ? `<input class="jb-f" id="apRename" maxlength="24" value="${esc(a.name)}">` + btn("rename-ok", "ذخیره‌ی نام", "Save name", a.id, false) : ""}
         ${apLocked || queue.find((e) => e.id === a.id)?.del ? "" : `<div class="ag-actions">${btn("open", "گفت‌وگو", "Chat", a.id, false)}${a.paused ? btn("resume", "ادامه", "Resume", a.id) : btn("pause", "توقف این ایجنت", "Stop agent", a.id)}${btn("rename", "تغییر نام", "Rename", a.id)}${btn("del", "حذف", "Delete", a.id)}</div>`}</div>`).join("");
-      const picks = AP_CHARS.map((c) => `<button type="button" class="ap-pick${c.id === apPick ? " on" : ""}" data-ap="pick" data-id="${c.id}" aria-pressed="${c.id === apPick}">${apFig(c.id)}<span>${t(c.fa, c.en)}</span></button>`).join("")
-        + `<button type="button" class="ap-pick" disabled><span class="ap-fig ap-soon">+</span><span>${t("کاراکتر بعدی", "Next character")}</span></button>`;
+      const picks = AP_CHARS.map((c) => `<button type="button" class="ap-pick${c.id === apPick ? " on" : ""}" data-ap="pick" data-id="${c.id}" aria-pressed="${c.id === apPick}">${apFig(c.id)}<span>${t(c.fa, c.en)}</span></button>`).join("");
       const retry = btn("retry", "تلاش دوباره", "Retry", "");
       body.innerHTML = (apMode === "offline" ? `<div class="jb-it" role="status"><div class="ag-mut">${apOffCode === "NOT_AUTHENTICATED" ? t("نشست تمام شده؛ دوباره وارد حساب شو.", "Your session ended. Sign in again.") : t("📴 آفلاین: ارتباط با سرور نیست؛ آخرین کپی این دستگاه را می‌بینی.", "📴 Offline: showing this device's last copy.")}</div>${retry}</div>` : "")
         + (apNote ? `<div class="jb-it" role="alert"><div class="ag-mut">⚠️ ${esc(apNote)}</div></div>` : "")
@@ -1166,15 +1189,14 @@
     }
     async function apClick(e) {
       const sh = document.getElementById("apSheet");
-      if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) { sh.style.display = "none"; return; }
       const b = e.target.closest ? e.target.closest("button[data-ap]") : null; if (!b) return;
       const act = b.getAttribute("data-ap"), id = b.getAttribute("data-id"), a = apList.find((x) => x.id === id);
       if (act === "pick") { apPick = id; sh.querySelectorAll(".ap-pick[data-ap]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); return; }
       if (act === "open" && a) { apOpen(a); return; }
       if (act === "stop-run") { apStopRun(); return; }
       if (act === "bat-open") { try { jbBgNative().bgOpen("optimization"); } catch { } return; }
-      if (act === "bat-guide") { sh.style.display = "none"; jbState.bgOpen = true; openJobsSheet("jobs"); return; }
-      if (act === "plans") { sh.style.display = "none"; openPage(); return; }
+      if (act === "bat-guide") { jbState.bgOpen = true; openJobsSheet("jobs"); return; }
+      if (act === "plans") { window.SuvrenoPages.closeAll(); openPage(); return; }
       if (apLocked) { apRender(); return; }
       if (act === "rename") { apEditId = apEditId === id ? "" : id; apRender(); return; }
       b.disabled = true;
@@ -1194,7 +1216,7 @@
         const up = document.getElementById("apUp");
         if (up && res.r && res.r.error === "PERSONA_LIMIT") {
           up.innerHTML = `<div class="ag-mut">${esc(apFailMsg("create", res.r, false))}</div>` + (res.r.paid ? "" : `<button type="button" class="jb-b">${t("دیدن پلن‌ها", "See plans")}</button>`);
-          const go = up.querySelector("button"); if (go) go.onclick = (ev) => { ev.stopPropagation(); sh.style.display = "none"; openPage(); };
+          const go = up.querySelector("button"); if (go) go.onclick = (ev) => { ev.stopPropagation(); window.SuvrenoPages.closeAll(); openPage(); };
         }
         return;
       }
@@ -1253,14 +1275,12 @@
       agCss();
       let sh = document.getElementById("agSheet");
       if (!sh) {
-        sh = document.createElement("div"); sh.id = "agSheet"; sh.className = "ag-ov"; sh.style.display = "none";
+        sh = document.createElement("div"); sh.id = "agSheet"; sh.className = "ag-ov";
         sh.innerHTML = `<div class="ag-box" dir="${isEn() ? "ltr" : "rtl"}"><button type="button" class="ag-x" aria-label="close">×</button><h3>🤖 ${t("ایجنت Suvreno", "Suvreno Agent")}</h3>
           <div class="pp-mut">${t("ایجنت می‌تواند کارهای چندمرحله‌ای را روی سایت‌ها و برنامه‌ها انجام بدهد. لازم نیست به همین بخش بیایی: کافی است توی چت اصلی بگویی، مثلاً «برو توی دیجی‌کالا یک کت و شلوار مشکی مردانه به سبد خرید اضافه کن». Suvreno خودش می‌فهمد این کار ایجنت است یا کاری که با ابزار آماده‌ی گوشی (آلارم، تماس، پیامک…) انجام می‌شود، و اگر مطمئن نباشد از خودت می‌پرسد.", "The agent can do multi-step jobs on websites and apps. You don't need to come here: just say it in the main chat, e.g. “go to Digikala and add a black men's suit to the cart”. Suvreno works out whether it's an agent job or something its built-in phone tools do (alarm, call, SMS…), and asks you if it isn't sure.")}</div>
           <div id="ppAgent"></div><div id="ppAgentPhone"></div><div id="ppAgentDesk"></div></div>`;
-        sh.addEventListener("click", (e) => { if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) sh.style.display = "none"; });
-        document.body.appendChild(sh);
       }
-      sh.style.display = "flex"; renderAgent(); renderPhoneAgent(); renderDesktopAgent();
+      svHost("pgAgent", sh, "phone"); renderAgent(); renderPhoneAgent(); renderDesktopAgent();
     }
     /* ---------- «کارهای زمان‌بندی‌شده» + «شناخت من» (مرحله‌ی ۱) ---------- */
     function jobCss() {
@@ -1278,23 +1298,21 @@
       jobCss(); agCss();
       let sh = document.getElementById("jbSheet");
       if (!sh) {
-        sh = document.createElement("div"); sh.id = "jbSheet"; sh.className = "ag-ov"; sh.style.display = "none";
+        sh = document.createElement("div"); sh.id = "jbSheet"; sh.className = "ag-ov";
         sh.innerHTML = `<div class="ag-box" dir="${isEn() ? "ltr" : "rtl"}"><button type="button" class="ag-x" aria-label="close">×</button><h3>⏰ ${t("کارهای زمان‌بندی‌شده", "Scheduled tasks")}</h3>
           <div class="pp-mut">${t("یک کار با زمان مشخص بده (مثلاً «امشب ساعت ۱۰ از این منابع یک گزارش بساز»). Suvreno سر وقت خودش انجام می‌دهد و نتیجه را اینجا می‌گذارد؛ لازم نیست آنلاین باشی. نتیجه به اپ، چت و (اگر ایمیلت تأیید شده باشد) ایمیلت می‌رسد. اگر سایت وردپرسی‌ات را در تب «سایت من» وصل کنی، می‌توانی انتخاب کنی مستقیم منتشر شود یا اول خودت ببینی. اگر پنل‌ات API دارد، در تب «API پنل‌ها» فقط‌خواندنی وصلش کن تا سر ساعت (حتی وقتی دستگاهت خاموش است) چک شود.", "Give a task with a time. Suvreno runs it on schedule and leaves the result here; you don't need to be online. Results go to the app, chat and (if your email is verified) email. Connect your WordPress site in the My site tab to publish directly or review first. To check a panel that has an API, connect it (read-only) in the Panel APIs tab.")}</div>
           <div class="jb-tabs"><button type="button" data-tab="jobs">${t("کارها", "Tasks")}</button><button type="button" data-tab="res">${t("نتیجه‌ها", "Results")}<span id="jbUnread"></span></button><button type="button" data-tab="agents">${t("ایجنت‌ها", "Agents")}</button><button type="button" data-tab="resp">${t("پاسخ‌دهنده", "Responder")}<span id="rsBadge"></span></button><button type="button" data-tab="files">${t("فایل‌ها", "Files")}</button><button type="button" data-tab="me">${t("شناخت من", "About me")}</button><button type="button" data-tab="api">${t("API پنل‌ها", "Panel APIs")}</button><button type="button" data-tab="site">${t("سایت من", "My site")}</button></div>
           <div id="jbBody"></div></div>`;
         sh.addEventListener("click", (e) => {
-          if (e.target === sh || (e.target.classList && e.target.classList.contains("ag-x"))) { sh.style.display = "none"; return; }
           const tb = e.target.closest ? e.target.closest("button[data-tab]") : null; if (tb) { jbTab(tb.getAttribute("data-tab")); return; }
           const a = e.target.closest ? e.target.closest("[data-jb]") : null; if (a) jbAction(a);
         });
-        document.body.appendChild(sh);
       }
-      sh.style.display = "flex"; jbTab(startTab || "jobs");
+      svHost(JB_GROUP[startTab || "jobs"] || "pgJobs", sh); jbTab(startTab || "jobs");
     }
     const jbState = { tab: "jobs", list: null, prop: null, view: null, apiList: null, apiEdit: null, bgOpen: false };
     function jbMsg(text, kind) { const m = document.getElementById("jbMsg"); if (m) { m.className = "jb-msg " + (kind || ""); m.textContent = text || ""; } }
-    function jbSetTabs() { document.querySelectorAll("#jbSheet .jb-tabs button").forEach((b) => b.classList.toggle("on", b.getAttribute("data-tab") === jbState.tab)); const u = document.getElementById("jbUnread"); if (u) u.textContent = jbState.list && jbState.list.unread ? " (" + num(jbState.list.unread) + ")" : ""; }
+    function jbSetTabs() { document.querySelectorAll("#jbSheet .jb-tabs button").forEach((b) => { b.classList.toggle("on", b.getAttribute("data-tab") === jbState.tab); b.hidden = JB_GROUP[b.getAttribute("data-tab")] !== JB_GROUP[jbState.tab]; }); const u = document.getElementById("jbUnread"); if (u) u.textContent = jbState.list && jbState.list.unread ? " (" + num(jbState.list.unread) + ")" : ""; }
     async function jbTab(tab) {
       jbState.tab = tab; jbState.view = null; jbSetTabs();
       const body = document.getElementById("jbBody"); if (!body) return;
@@ -1490,6 +1508,7 @@
         const perms = (p.needs || []).map((k, i) => `<label class="jb-lb" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-jb="agperm" data-agperm="${esc(k)}"> ${esc((p.permsFa || [])[i] || k)}</label>`).join("");
         body.innerHTML = `${head}<button type="button" class="jb-b sec" data-jb="agback2">${t("← ویرایش", "← Edit")}</button>
           <div class="jb-it"><b>${x.ic} ${esc(p.name)} — ${t("هر روز ساعت", "daily at")} ${esc(p.at)}</b><div class="ag-mut" style="white-space:pre-wrap">${esc(p.task)}</div>${steps}<div class="ag-mut">${t("اولین اجرا: ", "First run: ")}${esc(p.firstText)}</div></div>
+          <div class="jb-it"><label class="jb-lb">${t("اسم ایجنت", "Agent name")}</label><input class="jb-f" id="agf_name" maxlength="40" value="${esc(d.name)}"></div>
           <div class="jb-it"><b>${t("دسترسی‌هایی که این ایجنت می‌گیرد", "Permissions this agent gets")}</b>${perms || `<div class="ag-mut">${t("دسترسی ویژه‌ای لازم ندارد.", "No special permission needed.")}</div>`}<div class="ag-mut">${t("فقط همین‌ها؛ هر مرحله‌ی بیرون از این فهرست هنگام اجرا رد می‌شود. پیامک و تماس تا " + p.warmRuns + " اجرای موفقِ اول (و بعدش هم اگر خودکارش نکنی) هر بار تأیید تو را می‌خواهند.", "Only these; any step outside this list is refused at run time. SMS and calls ask for your approval for the first " + p.warmRuns + " successful runs (and afterwards too unless you make it automatic).")}</div></div>
           <button type="button" class="jb-b" data-jb="agcreate" ${(p.needs || []).length ? "disabled" : ""} id="agMake">${t("تأیید دسترسی‌ها و ساخت ایجنت", "Approve and create agent")}</button><div id="jbMsg" class="jb-msg"></div>`;
         return;
@@ -1502,9 +1521,9 @@
         <button type="button" class="jb-b" data-jb="agpreview">${t("پیش‌نمایش", "Preview")}</button></div><div id="jbMsg" class="jb-msg"></div>`;
     }
     function jbAgCollect() {
-      const d = jbState.ag.draft, x = AGT_UI[d.tpl], g = (k) => ((document.getElementById("agf_" + k) || {}).value || "").trim(), f = {};
-      x.f.forEach((q) => { f[q[0]] = g(q[0]); });
-      d.fields = f; d.name = g("name"); d.at = g("at");
+      const d = jbState.ag.draft, x = AGT_UI[d.tpl], g = (k, prev) => { const e = document.getElementById("agf_" + k); return String((e ? e.value : prev) || "").trim(); }, f = {};
+      x.f.forEach((q) => { f[q[0]] = g(q[0], (d.fields || {})[q[0]]); });
+      d.fields = f; d.name = g("name", d.name); d.at = g("at", d.at);
       return { template: d.tpl, name: d.name, at: d.at, fields: f, task: d.tpl === "custom" ? f.task : undefined, plan: d.plan };
     }
     function jbToolUseBox(L) {
@@ -1796,7 +1815,7 @@
           const r = await plusCall({ mode: "plus-job-create", task: (document.getElementById("jbTask") || {}).value, date: (document.getElementById("jbDate") || {}).value, time: (document.getElementById("jbTime") || {}).value, repeat: (document.getElementById("jbRep") || {}).value, urls, apiId: (document.getElementById("jbApi") || {}).value || "", apiPaths: String((document.getElementById("jbApiPaths") || {}).value || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean), kind: p.kind === "chain" ? "chain" : ((document.getElementById("jbApi") || {}).value ? "api_check" : (p.needsDevice ? "needs_login" : p.kind)), steps: p.kind === "chain" ? p.steps : undefined, title: p.title, publish: pubMode !== "", publishMode: pubMode, notifyEmail: !!((document.getElementById("jbMail") || {}).checked) }, 20000); el.disabled = false;
           if (!r || !r.ok) { jbMsg((r && r.message) || t("ثبت نشد.", "Not saved."), "bad"); return; }
           if (p.kind === "chain") { jbWake(); jbBgAuto(); } jbState.prop = null; await jbTab("jobs"); jbMsg(t("ثبت شد ✅ اجرا: ", "Scheduled ✅ at ") + r.runAtText + (r.note ? " — " + r.note : ""), "ok");
-        } else if (a === "agbuy") { const sh = document.getElementById("jbSheet"); if (sh) sh.style.display = "none"; openPage();
+        } else if (a === "agbuy") { window.SuvrenoPages.closeAll(); openPage();
         } else if (a === "agnew") { jbState.ag.draft = { tpl: "" }; jbRenderAgents();
         } else if (a === "agcancelnew") { jbState.ag.draft = null; jbRenderAgents();
         } else if (a === "agtpl") { jbState.ag.draft = { tpl: id, fields: {}, at: AGT_UI[id].at }; jbRenderAgents();
@@ -1809,6 +1828,7 @@
           if (!r || !r.ok) { if (r && r.needPlan) { jbState.ag.data.needPlan = true; jbState.ag.draft = null; jbRenderAgents(); return; } jbMsg((r && r.message) || t("نشد؛ دوباره امتحان کن.", "Failed; try again."), "bad"); return; }
           const d = jbState.ag.draft; d.preview = r.preview; d.plan = { kind: r.preview.kind, title: r.preview.title, task: r.preview.task, steps: r.preview.steps, urls: r.preview.urls }; jbRenderAgents();
         } else if (a === "agcreate") {
+          if (!jbAgCollect().name) { el.disabled = false; jbMsg(t("اول یک اسم برای ایجنت بنویس", "Write a name for the agent first"), "bad"); return; }
           if (!(await jbBatteryGate(el))) return;
           const perms = [...document.querySelectorAll("[data-agperm]")].filter((c) => c.checked).map((c) => c.getAttribute("data-agperm")), p = jbAgCollect(), kind = jbState.ag.draft.preview && jbState.ag.draft.preview.kind;
           el.disabled = true; const r = await plusCall({ mode: "plus-agent-create", ...p, confirm: true, perms }, 40000);
@@ -1896,18 +1916,15 @@
     }
     /* ---------- نظر و پیشنهاد: داخل تنظیمات ---------- */
     let fbModal = null;
-    function closeFbModal() { if (fbModal) fbModal.classList.remove("show"); }
+    function closeFbModal() { window.SuvrenoPages.back(); }
     function openFbModal() {
       try {
         salesCss();
         if (!fbModal) {
-          fbModal = document.createElement("div"); fbModal.className = "modal"; fbModal.id = "fbModal"; fbModal.dir = isEn() ? "ltr" : "rtl";
+          fbModal = document.createElement("div"); fbModal.className = "sv-fb"; fbModal.id = "fbModal"; fbModal.dir = isEn() ? "ltr" : "rtl";
           fbModal.innerHTML = `<div class="modal-card settings-modal-card"><button class="modal-close" id="closeFbModal" type="button">×</button><h2>💬 ${t("نظر و پیشنهاد", "Feedback")}</h2><div id="fbBody"></div></div>`;
-          document.body.appendChild(fbModal);
-          fbModal.querySelector("#closeFbModal").addEventListener("click", closeFbModal);
-          fbModal.addEventListener("click", (e) => { if (e.target === fbModal) closeFbModal(); });
         }
-        renderFeedback(); fbModal.classList.add("show");
+        svHost("pgFb", fbModal); renderFeedback();
       } catch (e) { console.error("feedback-modal", e); }
     }
     function ensureFeedbackSetting() {
@@ -1918,10 +1935,43 @@
         const n = document.createElement("div"); n.className = "settings-section"; n.id = "fbSetSec";
         n.innerHTML = `<div class="id-box-label">💬 ${t("نظر و پیشنهاد", "Feedback")}</div><button class="clear-memory" id="fbSetBtn" type="button">💬 ${t("نظرت درباره‌ی Suvreno را بگو", "Tell us what you think")}</button>`;
         sec.parentNode.insertBefore(n, sec);
-        document.getElementById("fbSetBtn").addEventListener("click", () => { const c = document.getElementById("closeSettingsModal"); if (c) c.click(); setTimeout(openFbModal, 60); });
+        document.getElementById("fbSetBtn").addEventListener("click", openFbModal);
       } catch (e) { console.error("feedback-settings", e); }
     }
     ensureFeedbackSetting(); document.addEventListener("DOMContentLoaded", ensureFeedbackSetting); setTimeout(ensureFeedbackSetting, 700); setTimeout(ensureFeedbackSetting, 2500);
+    const JB_GROUP = { jobs: "pgJobs", res: "pgJobs", agents: "pgJobs", resp: "pgLinks", api: "pgLinks", site: "pgLinks", files: "pgMe", me: "pgMe" };
+    /* برگه‌ی موجود را داخل صفحه می‌گذارد؛ در صفحه‌ی ایجنت فقط برگه‌ی تب فعال دیده می‌شود */
+    function svHost(pageId, el, tab) {
+      const page = document.getElementById(pageId); if (!page) return;
+      page.querySelector(".sv-body").appendChild(el);
+      if (tab) {
+        [...el.parentNode.children].forEach((c) => { c.hidden = c !== el; });
+        page.querySelectorAll(".sv-tabs button").forEach((b) => {
+          b.classList.toggle("on", b.dataset.sv === tab);
+          b.onclick = () => (b.dataset.sv === "team" ? openTeamSheet() : openAgentSheet());
+        });
+      }
+      window.SuvrenoPages.open(pageId);
+    }
+    /* صفحه‌ی سهمیه‌ها: فقط نمایش همان عددهایی که Worker در plus-status می‌دهد */
+    function renderQuota(box) {
+      const u = state.used || {}, L = state.limits, F = state.features || {};
+      const row = (name, v, mx) => `<div class="sv-row"><span>${name}</span><b>${state.usageUnavailable ? "—" : num(v || 0)} / ${mx != null ? num(mx) : "?"}</b></div>`;
+      let h = "";
+      if (!findToken()) h = `<p>${t("اول وارد حساب شو.", "Sign in first.")}</p>`;
+      else if (F.creditMode) h = `<div class="sv-row"><span>${t("اعتبار باقی‌مانده", "Remaining credit")}</span><b>${num(state.creditToman || 0)}</b></div>`;
+      else if (!L) h = `<p>${t("اطلاعات سهمیه هنوز دریافت نشده.", "Quota information is not available yet.")}</p>`;
+      else h = `<p>${t("مصرف امروز (صفر شدن: ۰۰:۰۰ UTC)", "Today's usage (resets 00:00 UTC)")}</p>` + row(t("پیام", "Messages"), u.msg, L.msg) + row(t("تصویر", "Images"), u.gen, L.gen) + row(t("ویرایش", "Edits"), u.edit, L.edit) + row(t("جست‌وجوی وب", "Web search"), u.search, L.search) + (F.premiumText && L.pmsg != null ? row(t("پیام پریمیوم", "Premium msgs"), u.pmsg, L.pmsg) : "");
+      box.innerHTML = h + `<button type="button" class="clear-memory">${t("مشاهده‌ی پلن‌ها", "See plans")}</button>`;
+      box.querySelector("button").onclick = () => { window.SuvrenoPages.closeAll(); openPage(); };
+    }
+    function openQuota() {
+      let box = document.getElementById("svQuota");
+      if (!box) { box = document.createElement("div"); box.id = "svQuota"; }
+      svHost("pgQuota", box); renderQuota(box);
+      refreshStatus().then(() => renderQuota(box));
+    }
+    window.SuvrenoAgentUI = { openAgentSheet, openJobsSheet, openTeamSheet, openQuota };
     function ensureAgentSettings() {
       try {
         const caps = document.getElementById("settingsCapsBtn"); if (!caps || document.getElementById("agentSetSec")) return;
